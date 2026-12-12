@@ -1,11 +1,38 @@
 # Unemployed-NYC
 
-A one-question-at-a-time questionnaire for New Yorkers who lost (or are losing) their job. Answers drive live **Tavily** searches of NY DOL, HRA/ACCESS NYC, NY State of Health, Workforce1 and free NYC events, then **Claude** turns them into a prioritized, personalized checklist with links, plus a follow-up chatbot that can search the web again.
+A one-question-at-a-time questionnaire for New Yorkers who lost (or are losing) their job. Answers drive live **Tavily** searches (NY DOL, HRA/ACCESS NYC, NY State of Health, Workforce1, free NYC events), then **Claude** turns them into a prioritized, personalized checklist with links, plus a follow-up chatbot that searches the web again.
 
-- Code: [`app/main.py`](app/main.py) (FastAPI: `/api/plan`, `/api/chat`, `/healthz`) and [`app/static/`](app/static/) (no-build front end)
-- Run locally: `uv sync && cp .env.example .env` (add both keys), then `uv run uvicorn app.main:app --reload` and open http://localhost:8000
-- Deploy on Render: New → Blueprint → pick this repo (uses [`render.yaml`](render.yaml)), then set `ANTHROPIC_API_KEY` and `TAVILY_API_KEY`. Manual Web Service settings: build `pip install -r app/requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
-- Optional env: `CLAUDE_MODEL` (default `claude-sonnet-5-5`; `claude-opus-5-5` for higher quality).
+| Part | Where | Stack |
+|---|---|---|
+| API | [`backend/`](backend/) | FastAPI, `anthropic`, `tavily-python` |
+| Website | [`frontend/`](frontend/) | React 19 + Vite |
+
+## API
+
+| Method | Path | Body | Returns |
+|---|---|---|---|
+| GET | `/api/questions` | | `{questions: [{id, title, type, help?, options?[{value,label}], optional?, min?, max?}]}` |
+| POST | `/api/plan` | `{answers: {questionId: value \| [values] \| text}}` | `{plan: {summary, estimated_benefits, actions[{title, priority, category, why, deadline, steps[], links[{label,url}]}], watch_outs[]}, sources[{topic, results[{title,url,content}]}], meta{model, searches, seconds}}` |
+| POST | `/api/chat` | `{message, answers, plan?, history?[{role, content}]}` | `{reply (markdown), searches[]}` |
+| GET | `/healthz` | | `{ok, model, anthropic_key, tavily_key}` |
+
+Interactive docs at `/docs`. CORS is open by default (`ALLOWED_ORIGINS`).
+
+## Run locally
+
+```bash
+uv sync && cp .env.example .env                       # add ANTHROPIC_API_KEY + TAVILY_API_KEY
+uv run uvicorn main:app --reload --app-dir backend    # API on :8000
+cd frontend && npm install && npm run dev             # site on :5173 (proxies /api to :8000)
+```
+
+## Deploy on Render
+
+New → Blueprint → pick this repo. [`render.yaml`](render.yaml) creates two services:
+- `unemployed-nyc-api` (Python web service, `rootDir: backend`). Enter `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` when prompted.
+- `unemployed-nyc-web` (static site, `rootDir: frontend`). `VITE_API_URL` is wired to the API's host automatically.
+
+Optional env on the API: `CLAUDE_MODEL` (default `claude-sonnet-5-5`), `ALLOWED_ORIGINS` (comma-separated, default `*`).
 
 ---
 

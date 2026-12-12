@@ -1,10 +1,11 @@
-"""Unemployed-NYC: questionnaire -> Tavily live research -> Claude action plan -> follow-up chat.
+"""Unemployed-NYC API: questionnaire -> Tavily live research -> Claude action plan -> follow-up chat.
 
-Run locally:
-    uv run uvicorn app.main:app --reload
-Render:
-    uvicorn app.main:app --host 0.0.0.0 --port $PORT
-Env vars: ANTHROPIC_API_KEY, TAVILY_API_KEY (optional: CLAUDE_MODEL)
+Run locally (from repo root):
+    uv run uvicorn main:app --reload --app-dir backend
+Render (rootDir: backend):
+    uvicorn main:app --host 0.0.0.0 --port $PORT
+Env vars: ANTHROPIC_API_KEY, TAVILY_API_KEY
+Optional: CLAUDE_MODEL (default claude-sonnet-5-5), ALLOWED_ORIGINS (comma-separated, default *)
 """
 
 from __future__ import annotations
@@ -13,25 +14,31 @@ import asyncio
 import json
 import os
 import time
-from pathlib import Path
 from typing import Any
 
 import anthropic
 from anthropic import AsyncAnthropic
 from dotenv import find_dotenv, load_dotenv
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 from tavily import AsyncTavilyClient
+
+from questions import QUESTIONS, to_readable
 
 load_dotenv(find_dotenv())
 
 MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5")  # or claude-opus-5-5
-STATIC = Path(__file__).parent / "static"
+ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
 
-app = FastAPI(title="Unemployed-NYC")
-app.mount("/static", StaticFiles(directory=STATIC), name="static")
+app = FastAPI(title="Unemployed-NYC API", version="0.2.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=ORIGINS,
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 _claude: AsyncAnthropic | None = None
 _tavily: AsyncTavilyClient | None = None
@@ -60,7 +67,6 @@ def tavily() -> AsyncTavilyClient:
 
 def build_queries(a: dict[str, Any]) -> list[dict[str, Any]]:
     """Pick the live searches that matter for this person's answers."""
-    a = a.get("_codes") or a
     borough = a.get("borough") or "New York City"
     q: list[dict[str, Any]] = [
         {
@@ -205,17 +211,22 @@ SYSTEM = (
 
 
 def profile_text(a: dict[str, Any]) -> str:
-    return "\n".join(f"- {k}: {v}" for k, v in a.items() if v not in (None, "", []) and not k.startswith("_"))
+    return "\n".join(f"- {k}: {v}" for k, v in to_readable(a).items())
 
 
 class PlanRequest(BaseModel):
-    answers: dict[str, Any]
+    answers: dict[str, Any] = Field(..., description="Question id -> option value(s) or free text, per GET /api/questions")
+
+
+class ChatMessage(BaseModel):
+    role: str  # "user" | "assistant"
+    content: str
 
 
 class ChatRequest(BaseModel):
-    answers: dict[str, Any]
+    answers: dict[str, Any] = {}
     plan: dict[str, Any] | None = None
-    history: list[dict[str, str]] = []
+    history: list[ChatMessage] = []
     message: str
 
 
@@ -228,8 +239,13 @@ def explain(exc: Exception) -> str:
 
 
 @app.get("/")
-async def index() -> FileResponse:
-    return FileResponse(STATIC / "index.html")
+async def root() -> dict[str, Any]:
+    return {"name": "Unemployed-NYC API", "docs": "/docs", "endpoints": ["/api/questions", "/api/plan", "/api/chat", "/healthz"]}
+
+
+@app.get("/api/questions")
+async def questions() -> dict[str, Any]:
+    return {"questions": QUESTIONS}
 
 
 @app.get("/healthz")
@@ -306,9 +322,9 @@ async def chat(req: ChatRequest) -> dict[str, Any]:
         "(events, dates, office hours, amounts) and cite the URLs you used."
     )
     messages: list[dict[str, Any]] = [
-        {"role": m["role"], "content": m["content"]}
+        {"role": m.role, "content": m.content}
         for m in req.history[-12:]
-        if m.get("role") in ("user", "assistant") and m.get("content")
+        if m.role in ("user", "assistant") and m.content
     ]
     messages.append({"role": "user", "content": req.message})
 
