@@ -88,7 +88,6 @@ export default function App() {
 
   return (
     <div className="shell">
-      <div className="banner">An independent guide for New Yorkers who've lost work</div>
       <div className="panel">
         <Header onRestart={restart} how={s.view === "how"} onHow={() => s.view !== "how" && go({ view: "how" }, "How it works")} />
         <main className={`content ${s.view === "intro" || s.view === "how" ? "intro" : ""} ${s.out ? "out" : ""}`}>
