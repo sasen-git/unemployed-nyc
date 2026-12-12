@@ -1,4 +1,4 @@
-export default function Header({ onRestart }) {
+export default function Header({ onRestart, onHow, how = false }) {
   return (
     <header className="header">
       {/* TODO: confirm logo usage. The mock uses the City of New York "NYC" mark; this site calls itself independent,
@@ -7,6 +7,10 @@ export default function Header({ onRestart }) {
         <span className="logo-mark" aria-hidden="true">NYC</span>
         <span className="logo-word" aria-hidden="true">Unemployed</span>
       </button>
+      <nav className="seg" aria-label="Sections">
+        <button className={how ? "" : "on"} aria-current={how ? undefined : "page"} onClick={onRestart}>Get started</button>
+        <button className={how ? "on" : ""} aria-current={how ? "page" : undefined} onClick={onHow}>How it works</button>
+      </nav>
       {/* Official brand assets: tavily-ai GitHub (wordmark recoloured for dark bg) and Anthropic's Claude logo (Ivory). */}
       <div className="credits">
         <span className="powered">powered by</span>

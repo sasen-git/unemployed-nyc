@@ -5,6 +5,7 @@ import Header from "./components/Header.jsx";
 import Intro from "./components/Intro.jsx";
 import Question from "./components/Question.jsx";
 import Recap from "./components/Recap.jsx";
+import HowItWorks from "./components/HowItWorks.jsx";
 
 // Fade-out/fade-in duration between views. Short and blur-free: the view swaps only while fully hidden.
 export const TRANSITION_MS = 320;
@@ -89,8 +90,9 @@ export default function App() {
     <div className="shell">
       <div className="banner">An independent guide for New Yorkers who've lost work</div>
       <div className="panel">
-        <Header onRestart={restart} />
-        <main className={`content ${s.view === "intro" ? "intro" : ""} ${s.out ? "out" : ""}`}>
+        <Header onRestart={restart} how={s.view === "how"} onHow={() => s.view !== "how" && go({ view: "how" }, "How it works")} />
+        <main className={`content ${s.view === "intro" || s.view === "how" ? "intro" : ""} ${s.out ? "out" : ""}`}>
+          {s.view === "how" && <HowItWorks onStart={startQuiz} />}
           {s.view === "intro" && <Intro onYes={startQuiz} onAsk={askTyped} />}
           {s.view === "quiz" && (
             <Question key={all[s.step].id} q={all[s.step]} n={s.step + 1} total={Math.max(all.length, s.step + 1)}
