@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Geist:wght@300;400;500;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#0c0e12;color:#f4f4f2;font-family:Geist,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}a{color:#7fb0ff}a:hover{color:#fff}button{font-family:inherit}@keyframes dcPulse{0%,100%{opacity:.35}50%{opacity:1}}</style></helmet>
+<div style="height:100vh;display:flex;flex-direction:column;opacity:{{ pageOp }};transition:opacity 1400ms ease">
+  <main style="flex:1;margin:clamp(8px,1.6vw,28px);border-radius:clamp(24px,3vw,48px);background:radial-gradient(120% 80% at 20% 0%,#1a1e25 0%,#12151a 55%,#0f1115 100%);border:1px solid rgba(255,255,255,.05);display:flex;flex-direction:column;overflow:hidden;min-height:0">
+    <header style="display:flex;justify-content:space-between;align-items:center;gap:24px;padding:clamp(24px,4vw,48px) clamp(24px,4.5vw,72px)">
+      <a href="#" onClick="{{ restart }}" style="display:flex;flex-direction:column;gap:7px;text-decoration:none">
+        <img src="assets/nyc-logo-white.png" alt="NYC" style="height:30px;width:auto;display:block">
+        <span style="font-size:13px;font-weight:500;letter-spacing:.32em;text-transform:uppercase;color:#fff">Unemployed</span>
+      </a>
+      <nav style="display:flex;gap:4px;padding:4px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03)">
+        <button onClick="{{ goFlow }}" style="padding:10px 18px;border:none;border-radius:999px;background:{{ flowBg }};color:{{ flowFg }};font-size:14px;cursor:pointer;transition:background 400ms, color 400ms">Get started</button>
+        <button onClick="{{ goHow }}" style="padding:10px 18px;border:none;border-radius:999px;background:{{ howBg }};color:{{ howFg }};font-size:14px;cursor:pointer;transition:background 400ms, color 400ms">How it works</button>
+      </nav>
+      <div style="display:flex;align-items:center;gap:10px;color:rgba(244,244,242,.6);font-size:13px">
+        <span style="white-space:nowrap">powered by</span>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:4px">
+          <span ref="{{ tavRef }}" style="display:flex;align-items:center;gap:6px">
+            <img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="" style="width:18px;height:18px;object-fit:contain;display:block;flex:none;filter:brightness(0) invert(1)">
+            <span style="font-family:Geist,sans-serif;font-weight:600;font-size:22px;line-height:1;letter-spacing:-.03em;color:#fff">tavily</span>
+          </span>
+          <span style="display:flex;align-items:center;gap:4px;width:{{ brandW }}px">
+            <img src="assets/claude-logo.svg" alt="" style="width:16px;height:16px;display:block;flex:none;filter:brightness(0) invert(1)">
+            <span ref="{{ claudeRef }}" style="font-family:Newsreader,Georgia,serif;font-weight:500;font-size:{{ claudeFs }}px;line-height:1;letter-spacing:-.01em;color:#fff;white-space:nowrap">Claude</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <sc-if value="{{ showFlow }}" hint-placeholder-val="{{ true }}">
+    <section style="flex:1;min-height:0;position:relative;overflow:hidden;opacity:{{ op }};transition:opacity {{ dur }}ms ease">
+      <button onClick="{{ back }}" aria-label="Back to previous step" style="position:absolute;top:16px;right:clamp(24px,4.5vw,72px);z-index:3;width:44px;height:64px;padding:0;border:none;background:none;color:rgba(244,244,242,.55);display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:{{ backOp }};pointer-events:{{ backPe }};transition:opacity 600ms ease, color 300ms" style-hover="color:#fff">
+        <svg width="12" height="56" viewBox="0 0 12 56" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 55V1M1.5 5.5L6 1l4.5 4.5"></path></svg>
+      </button>
+      <div style="position:absolute;left:0;right:0;top:0;height:{{ trackH }}%;transform:translateY({{ trackY }}%);transition:transform {{ slideDur }}ms cubic-bezier(.65,0,.25,1)">
+
+        <div style="height:{{ panelH }}%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:clamp(8px,2vh,24px) clamp(20px,5vw,72px) 0;opacity:{{ introOp }};transition:opacity {{ slideDur }}ms ease">
+          <h1 style="margin:0;text-align:center;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:clamp(48px,8vw,112px);line-height:.98;letter-spacing:-.035em;text-wrap:balance">you're unemployed.<br><span style="color:rgba(244,244,242,.55)">what's next?</span></h1>
+          <div style="position:relative;flex:1;min-height:0;display:flex;flex-direction:column;width:min(1100px,100%);margin-top:clamp(28px,5vh,56px);padding:20px 22px 0;box-sizing:border-box">
+            <div style="position:absolute;inset:0;border-radius:48px 48px 0 0;overflow:hidden;background:#0c0e12">
+              <img src="assets/empire-state.jpg" alt="Manhattan skyline with the Empire State Building at sunset" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;opacity:.62;display:block">
+              <div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,21,26,0) 55%,rgba(18,21,26,.9) 100%)"></div>
+            </div>
+            <div style="position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:18px 18px 18px clamp(24px,3.5vw,44px);border-radius:999px;background:#0a0c10;border:1px solid rgba(255,255,255,.1);box-shadow:0 10px 40px rgba(0,0,0,.35)">
+              <span style="font-size:clamp(18px,2vw,26px);font-weight:400;letter-spacing:-.01em;color:rgba(244,244,242,.6)">Are you unemployed and living in NY?</span>
+              <div style="display:flex;gap:10px">
+                <button onClick="{{ start }}" style="min-width:96px;height:60px;padding:0 28px;border:none;border-radius:999px;background:#0b65d0;color:#fff;font-size:18px;font-weight:500;cursor:pointer;transition:background 300ms" style-hover="background:#1873e0">Yes</button>
+                <button onClick="{{ sayNo }}" style="min-width:96px;height:60px;padding:0 28px;border:none;border-radius:999px;background:#0b65d0;color:#fff;font-size:18px;font-weight:500;cursor:pointer;transition:background 300ms" style-hover="background:#1873e0">No</button>
+              </div>
+            </div>
+            <div style="position:relative;flex:1;min-height:120px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:28px">
+              <sc-if value="{{ saidNo }}" hint-placeholder-val="{{ false }}">
+                <span style="font-size:15px;color:rgba(244,244,242,.8)">This guide is for New Yorkers who are out of work. Come back anytime.</span>
+              </sc-if>
+            </div>
+          </div>
+        </div>
+
+        <sc-for list="{{ panels }}" as="q" hint-placeholder-count="5">
+          <div style="height:{{ q.h }}%;box-sizing:border-box;display:flex;justify-content:center;padding:0 clamp(20px,5vw,72px);opacity:{{ q.op }};pointer-events:{{ q.pe }};transition:opacity {{ q.dur }}ms ease">
+            <div style="width:100%;max-width:720px;height:100%;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none">
+              <div style="flex:1 0 64px;width:1px;margin-left:10px;background:rgba(255,255,255,.14)"></div>
+              <div style="display:flex;align-items:center;gap:14px;padding:10px 0">
+                <span style="width:21px;height:21px;flex:none;box-sizing:border-box;border-radius:50%;border:1.5px solid {{ q.nodeRing }};background:{{ q.nodeFill }};box-shadow:0 0 0 6px {{ q.nodeGlow }};transition:all 600ms ease"></span>
+                <span style="font-size:13px;color:rgba(244,244,242,.55);white-space:nowrap">Question {{ q.num }} of {{ q.total }}</span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:26px;padding:14px 0 0 35px">
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <h2 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:clamp(32px,4.2vw,56px);line-height:1.05;letter-spacing:-.025em;text-wrap:balance">{{ q.title }}</h2>
+                  <p style="margin:0;font-size:17px;font-weight:300;color:rgba(244,244,242,.6);text-wrap:pretty">{{ q.help }}</p>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <sc-for list="{{ q.options }}" as="o" hint-placeholder-count="4">
+                    <button onClick="{{ o.pick }}" style="display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;text-align:left;padding:16px 22px;border-radius:18px;border:1px solid {{ o.border }};background:{{ o.bg }};color:#f4f4f2;font-size:18px;cursor:pointer;transition:background 400ms, border-color 400ms" style-hover="border-color:rgba(255,255,255,.28)">
+                      <span style="display:flex;flex-direction:column;gap:3px"><span>{{ o.label }}</span><span style="font-size:14px;color:rgba(244,244,242,.5);font-weight:300">{{ o.sub }}</span></span>
+                      <span style="width:22px;height:22px;flex:none;box-sizing:border-box;border-radius:50%;border:1.5px solid {{ o.ring }};background:{{ o.dot }};transition:all 400ms"></span>
+                    </button>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="flex:1;min-height:20px;width:1px;margin-left:10px;background:rgba(255,255,255,.14)"></div>
+            </div>
+          </div>
+        </sc-for>
+
+        <div style="height:{{ panelH }}%;box-sizing:border-box;display:flex;justify-content:center;padding:0 clamp(20px,5vw,72px);opacity:{{ doneOp }};transition:opacity {{ slideDur }}ms ease">
+          <div style="width:100%;max-width:720px;height:100%;display:flex;flex-direction:column;overflow-y:auto;scrollbar-width:none">
+            <div style="flex:1 0 64px;width:1px;margin-left:10px;background:rgba(255,255,255,.14)"></div>
+            <div style="display:flex;align-items:center;gap:14px;padding:10px 0">
+              <span style="width:21px;height:21px;flex:none;box-sizing:border-box;border-radius:50%;background:#3b86ee;box-shadow:0 0 0 6px rgba(59,134,238,.18);animation:dcPulse 1.6s ease-in-out infinite"></span>
+              <span style="font-size:13px;color:rgba(244,244,242,.65)">Searching NYC and New York State resources…</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:28px;padding:14px 0 0 35px">
+              <h2 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:clamp(36px,4.6vw,64px);line-height:1.02;letter-spacing:-.03em">Thanks. Here's what we heard.</h2>
+              <div style="display:flex;flex-direction:column;border-top:1px solid rgba(255,255,255,.08)">
+                <sc-for list="{{ recap }}" as="r" hint-placeholder-count="5">
+                  <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;padding:16px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:16px">
+                    <span style="color:rgba(244,244,242,.55)">{{ r.q }}</span>
+                    <span>{{ r.a }}</span>
+                  </div>
+                </sc-for>
+              </div>
+              <button onClick="{{ restart }}" style="align-self:flex-start;background:none;border:1px solid rgba(255,255,255,.2);color:#f4f4f2;border-radius:999px;padding:12px 22px;font-size:15px;cursor:pointer" style-hover="border-color:rgba(255,255,255,.5)">Start over</button>
+            </div>
+            <div style="flex:1"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+    </sc-if>
+
+    <sc-if value="{{ showHow }}" hint-placeholder-val="{{ false }}">
+    <section style="flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin">
+      <div style="max-width:1100px;margin:0 auto;padding:0 clamp(20px,5vw,72px) 96px;display:flex;flex-direction:column;gap:28px">
+
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px 32px;flex-wrap:wrap">
+          <h1 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:clamp(28px,3vw,40px);line-height:1.05;letter-spacing:-.025em">a few answers in. <span style="color:rgba(244,244,242,.55)">a real plan out.</span></h1>
+          <p style="margin:0;font-size:15px;font-weight:300;line-height:1.45;color:rgba(244,244,242,.65);max-width:440px;text-wrap:pretty">Tavily searches New York sources live; Claude turns the results into steps for your situation.</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:40px">
+          <div style="overflow-x:auto;scrollbar-width:thin">
+          <div style="min-width:640px;display:flex;flex-direction:column;align-items:center;padding:8px 0 8px">
+            <div style="width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:start">
+              <span></span>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 20px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:#0d1015;text-align:center;">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.5)">You</span>
+              <span style="font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.15;letter-spacing:-.01em">Answer 5 quick questions</span>
+            </div>
+              <div style="display:flex;flex-direction:column;gap:10px;min-width:0;padding-top:8px">
+                <div style="display:flex;align-items:center;min-width:0">
+                <span style="width:clamp(16px,3vw,40px);flex:none;border-top:1px dashed rgba(242,181,82,.6)"></span>
+                <button onClick="{{ toggleTk }}" aria-expanded="{{ tkOpen }}" style="display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;border:1px solid rgba(242,181,82,.55);background:linear-gradient(90deg,rgba(242,181,82,.2),rgba(242,181,82,.06));box-shadow:0 0 40px rgba(242,181,82,.15);color:#f4f4f2;font-family:inherit;cursor:pointer;min-width:0;text-align:left" style-hover="border-color:#f2b552">
+                  <span style="flex:none;padding:5px 11px;border-radius:999px;background:#f2b552;color:#1a1408;font-size:12.5px;font-weight:600">Toolkit</span>
+                  <span style="font-size:13.5px">9 tools · 8 tips</span>
+                  <span style="flex:none;display:inline-block;color:#f2b552;transform:rotate({{ tkRot }}deg);transition:transform 500ms ease">⌄</span>
+                </button>
+                </div>
+                <div style="margin-left:clamp(16px,3vw,40px);max-width:320px;display:grid;grid-template-rows:{{ tkRows }};opacity:{{ tkOp }};pointer-events:{{ tkPe }};transition:grid-template-rows 600ms cubic-bezier(.2,.7,.2,1), opacity 400ms ease">
+                  <div style="overflow:hidden;min-height:0;border-radius:20px">
+                    <div style="display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:20px;border:1px solid rgba(242,181,82,.35);background:#14120e;box-shadow:0 20px 60px rgba(0,0,0,.5)">
+                      <div style="display:flex;flex-direction:column;gap:6px">
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">Auto-dialer</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">Calls the DOL and walks the phone menu for you</span></a>
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">Form builder</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">Pre-fills your claim and flags what’s missing</span></a>
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">Benefit estimator</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">Estimates your weekly check from your wages</span></a>
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">Part-time check</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">Shows what a shift does to your benefit</span></a>
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">Certify reminders</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">Sunday nudges so you never miss a week</span></a>
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">Work search log</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">Tracks your 3 activities each week</span></a>
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">Appeal drafter</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">Drafts a hearing request if you’re denied</span></a>
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">Checklist</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">Documents to gather before you file</span></a>
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">Help near you</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">Food, clinics and job centers in your borough</span></a>
+                  <a href="#toolkit" style="display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:12px;border:1px solid rgba(242,181,82,.2);background:rgba(10,12,16,.6);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(242,181,82,.55)"><span style="font-size:14px;font-weight:500">8 tips</span><span style="font-size:12.5px;font-weight:300;line-height:1.4;color:rgba(244,244,242,.62)">What most people learn too late</span></a>
+                </div>
+                      <a href="#toolkit" style="align-self:flex-start;font-size:13px;color:#f2b552;text-decoration:none">Jump to the full toolkit ↓</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <span style="width:1px;height:16px;background:rgba(255,255,255,.18);flex:none"></span>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 20px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:#0d1015;text-align:center;">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.5)">Claude</span>
+              <span style="font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.15;letter-spacing:-.01em">Builds your profile</span>
+            </div>
+            <span style="width:1px;height:16px;background:rgba(59,134,238,.6);flex:none"></span>
+            <div style="width:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:16px clamp(12px,2.4vw,28px) 0;border-radius:28px;border:1px solid rgba(59,134,238,.45);background:linear-gradient(180deg,rgba(11,101,208,.18),rgba(11,101,208,.04));box-shadow:0 0 80px rgba(11,101,208,.14)">
+              <div style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 20px;border-radius:16px;border:1px solid rgba(59,134,238,.6);background:#0b1626;text-align:center">
+                <span style="display:flex;align-items:center;gap:8px;font-family:Geist,sans-serif;font-size:20px;font-weight:600;letter-spacing:-.03em;color:#fff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="" style="width:20px;height:20px;object-fit:contain;filter:brightness(0) invert(1)">tavily</span>
+                <span style="font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.15;letter-spacing:-.01em">Runs live, local searches for each thread</span>
+              </div>
+              <span style="width:1px;height:14px;background:rgba(59,134,238,.6);flex:none"></span>
+              <div style="position:relative;width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+                <span style="position:absolute;top:0;left:calc((100% - 40px) / 6);right:calc((100% - 40px) / 6);height:1px;background:rgba(59,134,238,.6)"></span>
+                <span style="position:absolute;bottom:0;left:calc((100% - 40px) / 6);right:calc((100% - 40px) / 6);height:1px;background:rgba(59,134,238,.6)"></span>
+                <div style="display:flex;flex-direction:column;align-items:center">
+                  <span style="width:1px;height:14px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="padding:6px 14px;border-radius:999px;background:rgba(59,134,238,.2);border:1px solid rgba(59,134,238,.6);font-size:14px;font-weight:500;color:#fff;text-align:center">Money & benefits</div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Unemployment Insurance</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“weekly benefit rate for my last salary”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">dol.ny.gov</span>
+                  </div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Filing & certification</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“when to certify this week + claim status”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">dol.ny.gov</span>
+                  </div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Food</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“SNAP-accepting grocers & food pantries near me”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">access.nyc.gov · foodhelp.nyc</span>
+                  </div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Taxes</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“tax withholding on NY unemployment”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">irs.gov · tax.ny.gov</span>
+                  </div>
+                  <span style="width:1px;flex:1;min-height:14px;background:rgba(59,134,238,.6)"></span>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center">
+                  <span style="width:1px;height:14px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="padding:6px 14px;border-radius:999px;background:rgba(59,134,238,.2);border:1px solid rgba(59,134,238,.6);font-size:14px;font-weight:500;color:#fff;text-align:center">Health & housing</div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Health coverage</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“Essential Plan vs. COBRA cost for my household”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">nystateofhealth.ny.gov</span>
+                  </div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Doctors</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“in-network & sliding-scale clinics in my borough”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">nyc.gov · NYC Health + Hospitals</span>
+                  </div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Rent</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“One Shot Deal & emergency rent aid I qualify for”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">nyc.gov/hra</span>
+                  </div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Utilities</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“help paying Con Ed, heat & phone bills”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">HEAP · Lifeline</span>
+                  </div>
+                  <span style="width:1px;flex:1;min-height:14px;background:rgba(59,134,238,.6)"></span>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:center">
+                  <span style="width:1px;height:14px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="padding:6px 14px;border-radius:999px;background:rgba(59,134,238,.2);border:1px solid rgba(59,134,238,.6);font-size:14px;font-weight:500;color:#fff;text-align:center">Work & rights</div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Jobs</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“companies hiring in my field near me”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">Workforce1 · job boards</span>
+                  </div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Training</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“free, funded training programs nearby”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">Workforce1 Career Centers</span>
+                  </div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Legal help</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“free employment lawyers & severance rights”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">legalaidnyc.org</span>
+                  </div>
+                  <span style="width:1px;height:8px;background:rgba(59,134,238,.6);flex:none"></span>
+                  <div style="display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;max-width:250px;min-width:0;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(59,134,238,.3);background:rgba(10,12,16,.85);text-align:left;overflow-wrap:anywhere">
+                    <span style="font-size:14px;color:#f4f4f2">Appeals</span>
+                    <span style="display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:1.35;color:#cfe0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Tavily" style="width:11px;height:11px;margin-top:2px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">“how to appeal a denied NY UI claim”</span>
+                    <span style="font:400 10.5px ui-monospace,Menlo,monospace;color:rgba(127,176,255,.75)">uiab.ny.gov</span>
+                  </div>
+                  <span style="width:1px;flex:1;min-height:14px;background:rgba(59,134,238,.6)"></span>
+                </div>
+              </div>
+              <span style="width:1px;height:14px;background:rgba(59,134,238,.6);flex:none"></span>
+            </div>
+            <span style="width:1px;height:16px;background:rgba(59,134,238,.6);flex:none"></span>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 20px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:#0d1015;text-align:center;">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.5)">Claude</span>
+              <span style="font-family:Newsreader,Georgia,serif;font-size:19px;line-height:1.15;letter-spacing:-.01em">Cross-checks, ranks, rewrites in plain language</span>
+            </div>
+            <span style="width:1px;height:16px;background:rgba(255,255,255,.18);flex:none"></span>
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 24px;border-radius:20px;background:#0b65d0;text-align:center">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.75)">You</span>
+              <span style="font-family:Newsreader,Georgia,serif;font-size:21px;line-height:1.1;letter-spacing:-.01em;color:#fff">Get your next steps</span>
+              <div style="display:flex;gap:8px">
+                <span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;color:#fff">Today</span>
+                <span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;color:#fff">This week</span>
+                <span style="padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.16);font-size:13px;color:#fff">This month</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        </div>
+
+
+        <div id="toolkit" style="display:flex;flex-direction:column;gap:24px;scroll-margin-top:16px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px 24px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:16px">
+            <h2 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:clamp(28px,3vw,40px);letter-spacing:-.02em">The toolkit</h2>
+            <span style="font-size:14px;color:rgba(244,244,242,.6)">Small tools for the parts of unemployment that trip people up</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px">
+
+            <div style="display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:24px;border:1px solid rgba(242,181,82,.22);background:linear-gradient(180deg,rgba(242,181,82,.08),rgba(242,181,82,.015));">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f2b552">Dialer</span>
+                <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em">Call the Department of Labor</h4>
+                <p style="margin:0;font-size:14px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.62);text-wrap:pretty">Tap to call. Claude preps a short script with your claim details so you’re ready when someone picks up.</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <div style="display:flex;gap:8px">
+                  <label style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:rgba(244,244,242,.55)">Social Security #
+                    <input type="password" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="9 digits" value="{{ ssnVal }}" onChange="{{ setSsn }}" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(242,181,82,.3);background:#0a0c10;color:#f4f4f2;font:400 15px ui-monospace,Menlo,monospace;letter-spacing:.1em;outline:none">
+                  </label>
+                  <label style="flex:1;min-width:0;display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:rgba(244,244,242,.55)">PIN
+                    <input type="password" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="4 digits" value="{{ pinVal }}" onChange="{{ setPin }}" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(242,181,82,.3);background:#0a0c10;color:#f4f4f2;font:400 15px ui-monospace,Menlo,monospace;letter-spacing:.1em;outline:none">
+                  </label>
+                </div>
+                <div style="padding:10px 12px;border-radius:10px;background:#0a0c10;border:1px dashed rgba(242,181,82,.3);font:400 11.5px/1.5 ui-monospace,Menlo,monospace;color:rgba(244,244,242,.7);overflow-wrap:anywhere">{{ dialPreview }}</div>
+                <a href="tel:{{ dialSeq }}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 16px;border-radius:999px;background:#0a0c10;border:1px solid rgba(255,255,255,.08);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(255,255,255,.3)">
+                  <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:rgba(244,244,242,.55)">File or fix a claim</span><span style="font:500 17px ui-monospace,Menlo,monospace;letter-spacing:.02em">(888) 209-8124</span><span style="font-size:11.5px;color:rgba(244,244,242,.45)">Auto-dials the menu and enters your SSN + PIN</span></span>
+                  <span style="width:44px;height:44px;flex:none;border-radius:50%;background:#f2b552;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1a1408" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg></span>
+                </a>
+                <a href="tel:+18885815812" style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 16px;border-radius:999px;background:#0a0c10;border:1px solid rgba(255,255,255,.08);text-decoration:none;color:#f4f4f2" style-hover="border-color:rgba(255,255,255,.3)">
+                  <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:12px;color:rgba(244,244,242,.55)">Certify by phone</span><span style="font:500 17px ui-monospace,Menlo,monospace;letter-spacing:.02em">(888) 581-5812</span><span style="font-size:11.5px;color:rgba(244,244,242,.45)">TEL-SERVICE, automated</span></span>
+                  <span style="width:44px;height:44px;flex:none;border-radius:50%;background:#f2b552;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1a1408" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg></span>
+                </a>
+              </div>
+              <span style="font-size:12.5px;color:rgba(244,244,242,.5)">Each comma is a ~2-second pause, so the phone walks the menu for you. Your SSN and PIN stay on your device.</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:24px;border:1px solid rgba(242,181,82,.22);background:linear-gradient(180deg,rgba(242,181,82,.08),rgba(242,181,82,.015));">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f2b552">Form builder</span>
+                <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em">Your claim, pre-filled</h4>
+                <p style="margin:0;font-size:14px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.62);text-wrap:pretty">Your answers turn into ready-to-paste fields for the state application, with the gaps called out before you start.</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#0a0c10;border:1px solid rgba(255,255,255,.07)">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:rgba(244,244,242,.55)"><span>Unemployment claim</span><span>4 of 6 ready</span></div>
+                <div style="height:3px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden"><div style="width:66%;height:100%;background:#f2b552"></div></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid #f2b552;background:#f2b552;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px">✓</span>Last employer</span><span style="font-size:12px;color:rgba(244,244,242,.45);white-space:nowrap">from your answers</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid #f2b552;background:#f2b552;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px">✓</span>Last day worked</span><span style="font-size:12px;color:rgba(244,244,242,.45);white-space:nowrap">from your answers</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid #f2b552;background:#f2b552;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px">✓</span>Reason for separation</span><span style="font-size:12px;color:rgba(244,244,242,.45);white-space:nowrap">from your answers</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid #f2b552;background:#f2b552;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px">✓</span>Direct deposit</span><span style="font-size:12px;color:rgba(244,244,242,.45);white-space:nowrap">you added</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);background:transparent;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px"></span>Employer FEIN</span><span style="font-size:12px;color:#ff8f6b;white-space:nowrap">on your W-2</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);background:transparent;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px"></span>Employers, last 18 months</span><span style="font-size:12px;color:#ff8f6b;white-space:nowrap">needed</span></div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:24px;border:1px solid rgba(242,181,82,.22);background:linear-gradient(180deg,rgba(242,181,82,.08),rgba(242,181,82,.015));">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f2b552">Estimator</span>
+                <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em">What you might get</h4>
+                <p style="margin:0;font-size:14px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.62);text-wrap:pretty">Roughly your best quarter’s wages ÷ 26, between $140 and $869 a week, for up to 26 weeks.</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#0a0c10;border:1px solid rgba(255,255,255,.07);gap:12px">
+                <label style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:rgba(244,244,242,.55)">Wages in your best quarter
+                  <span style="display:flex;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03)"><span style="color:rgba(244,244,242,.5);font-size:16px">$</span><input type="number" value="{{ hqVal }}" onChange="{{ setHq }}" style="flex:1;min-width:0;background:none;border:none;outline:none;color:#f4f4f2;font:400 16px Geist,sans-serif"></span>
+                </label>
+                <div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:Newsreader,Georgia,serif;font-size:44px;line-height:1;letter-spacing:-.02em">{{ rateTxt }}</span><span style="font-size:14px;color:rgba(244,244,242,.55)">/ week</span></div>
+                <span style="font-size:13px;color:rgba(244,244,242,.6)">Up to {{ totalTxt }} over 26 weeks</span>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:24px;border:1px solid rgba(242,181,82,.22);background:linear-gradient(180deg,rgba(242,181,82,.08),rgba(242,181,82,.015));">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f2b552">Part-time check</span>
+                <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em">Can I pick up a shift?</h4>
+                <p style="margin:0;font-size:14px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.62);text-wrap:pretty">New York cuts benefits by hours worked, not dollars. Slide to see what a week of part-time work does to your check.</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#0a0c10;border:1px solid rgba(255,255,255,.07);gap:12px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:rgba(244,244,242,.6)"><span>Hours worked this week</span><span style="font:500 15px ui-monospace,Menlo,monospace;color:#f4f4f2">{{ hours }} hrs</span></div>
+                <input type="range" min="0" max="40" value="{{ hours }}" onChange="{{ setHours }}" style="width:100%;accent-color:#f2b552">
+                <div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:Newsreader,Georgia,serif;font-size:40px;line-height:1;letter-spacing:-.02em">{{ partPct }}%</span><span style="font-size:14px;color:rgba(244,244,242,.55)">of your weekly benefit</span></div>
+                <div style="height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden"><div style="width:{{ partPct }}%;height:100%;background:#f2b552;transition:width 500ms ease"></div></div>
+                <span style="font-size:12px;color:rgba(244,244,242,.5)">Over 30 hours, or gross pay above $869, pays $0 that week.</span>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:24px;border:1px solid rgba(242,181,82,.22);background:linear-gradient(180deg,rgba(242,181,82,.08),rgba(242,181,82,.015));">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f2b552">Reminders</span>
+                <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em">Never miss a certification</h4>
+                <p style="margin:0;font-size:14px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.62);text-wrap:pretty">Each claim week runs Monday–Sunday. Certify starting Sunday — even during your unpaid waiting week.</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#0a0c10;border:1px solid rgba(255,255,255,.07);gap:12px">
+                <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center">
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border-radius:10px;background:rgba(242,181,82,.18);border:1px solid #f2b552"><span style="font-size:11px;color:rgba(244,244,242,.5)">S</span><span style="font-size:14px">7</span><span style="width:5px;height:5px;border-radius:50%;background:#f2b552"></span></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border-radius:10px;background:transparent;border:1px solid transparent"><span style="font-size:11px;color:rgba(244,244,242,.5)">M</span><span style="font-size:14px">8</span><span style="width:5px;height:5px;border-radius:50%;background:transparent"></span></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border-radius:10px;background:transparent;border:1px solid transparent"><span style="font-size:11px;color:rgba(244,244,242,.5)">T</span><span style="font-size:14px">9</span><span style="width:5px;height:5px;border-radius:50%;background:transparent"></span></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border-radius:10px;background:transparent;border:1px solid transparent"><span style="font-size:11px;color:rgba(244,244,242,.5)">W</span><span style="font-size:14px">10</span><span style="width:5px;height:5px;border-radius:50%;background:transparent"></span></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border-radius:10px;background:transparent;border:1px solid transparent"><span style="font-size:11px;color:rgba(244,244,242,.5)">T</span><span style="font-size:14px">11</span><span style="width:5px;height:5px;border-radius:50%;background:transparent"></span></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border-radius:10px;background:transparent;border:1px solid transparent"><span style="font-size:11px;color:rgba(244,244,242,.5)">F</span><span style="font-size:14px">12</span><span style="width:5px;height:5px;border-radius:50%;background:transparent"></span></div>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;border-radius:10px;background:transparent;border:1px solid transparent"><span style="font-size:11px;color:rgba(244,244,242,.5)">S</span><span style="font-size:14px">13</span><span style="width:5px;height:5px;border-radius:50%;background:transparent"></span></div>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px"><span style="color:rgba(244,244,242,.75)">Certify for last week</span><span style="padding:6px 12px;border-radius:999px;background:#f2b552;color:#1a1408;font-size:12px">Add to calendar</span></div>
+                <span style="font-size:12px;color:rgba(244,244,242,.5)">Payment usually lands within 3 business days.</span>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:24px;border:1px solid rgba(242,181,82,.22);background:linear-gradient(180deg,rgba(242,181,82,.08),rgba(242,181,82,.015));">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f2b552">Work search log</span>
+                <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em">3 activities, every week</h4>
+                <p style="margin:0;font-size:14px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.62);text-wrap:pretty">You need at least three work search activities each week, on different days. Log them here as you go.</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#0a0c10;border:1px solid rgba(255,255,255,.07);gap:10px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:rgba(244,244,242,.55)"><span>This week</span><span>{{ wsCount }} of 3</span></div>
+                <sc-for list="{{ wsItems }}" as="w" hint-placeholder-count="3">
+                  <button onClick="{{ w.toggle }}" style="display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#f4f4f2;font:400 14px Geist,sans-serif;cursor:pointer;text-align:left">
+                    <span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid {{ w.ring }};background:{{ w.fill }};color:#1a1408;font-size:11px;display:flex;align-items:center;justify-content:center">{{ w.mark }}</span>{{ w.label }}</span>
+                    <span style="font-size:12px;color:rgba(244,244,242,.45)">{{ w.day }}</span>
+                  </button>
+                </sc-for>
+              </div>
+              <span style="font-size:12.5px;color:rgba(244,244,242,.5)">Keep records — the DOL can ask for them. JobZone can store them for you.</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:24px;border:1px solid rgba(242,181,82,.22);background:linear-gradient(180deg,rgba(242,181,82,.08),rgba(242,181,82,.015));">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f2b552">Appeals</span>
+                <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em">Denied? Draft a hearing request</h4>
+                <p style="margin:0;font-size:14px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.62);text-wrap:pretty">Claude drafts a short, factual request from your answers. Tavily pulls the current hearing rules.</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#0a0c10;border:1px solid rgba(255,255,255,.07);gap:10px">
+                <span style="font-size:12px;color:rgba(244,244,242,.55)">Request for hearing — draft</span>
+                <span style="height:8px;width:92%;border-radius:4px;background:rgba(255,255,255,.1)"></span>
+                <span style="height:8px;width:100%;border-radius:4px;background:rgba(255,255,255,.1)"></span>
+                <span style="height:8px;width:78%;border-radius:4px;background:rgba(255,255,255,.1)"></span>
+                <span style="height:8px;width:60%;border-radius:4px;background:rgba(255,255,255,.1)"></span>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px"><span style="font-size:13px;color:#ff8f6b">30 days from your notice</span><span style="padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.2);font-size:12px">Copy draft</span></div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:24px;border:1px solid rgba(242,181,82,.22);background:linear-gradient(180deg,rgba(242,181,82,.08),rgba(242,181,82,.015));">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f2b552">Checklist</span>
+                <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em">What to have on hand</h4>
+                <p style="margin:0;font-size:14px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.62);text-wrap:pretty">Gather these before you file so you can finish the application in one sitting.</p>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:#0a0c10;border:1px solid rgba(255,255,255,.07);gap:10px">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid #f2b552;background:#f2b552;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px">✓</span>NY.gov ID login</span><span style="font-size:12px;color:rgba(244,244,242,.45);white-space:nowrap"></span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid #f2b552;background:#f2b552;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px">✓</span>Social Security number</span><span style="font-size:12px;color:rgba(244,244,242,.45);white-space:nowrap"></span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid #f2b552;background:#f2b552;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px">✓</span>Driver’s license or state ID</span><span style="font-size:12px;color:rgba(244,244,242,.45);white-space:nowrap"></span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);background:transparent;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px"></span>Every employer, last 18 months</span><span style="font-size:12px;color:#ff8f6b;white-space:nowrap">names + addresses</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);background:transparent;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px"></span>Bank routing + account</span><span style="font-size:12px;color:#ff8f6b;white-space:nowrap">for direct deposit</span></div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px"><span style="display:flex;align-items:center;gap:10px"><span style="width:16px;height:16px;flex:none;box-sizing:border-box;border-radius:5px;border:1.5px solid rgba(255,255,255,.3);background:transparent;display:flex;align-items:center;justify-content:center;color:#1a1408;font-size:11px"></span>SF-8 / SF-50 or DD-214</span><span style="font-size:12px;color:#ff8f6b;white-space:nowrap">federal or military only</span></div>
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:16px;padding:22px;border-radius:24px;border:1px solid rgba(242,181,82,.22);background:linear-gradient(180deg,rgba(242,181,82,.08),rgba(242,181,82,.015));">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:#f2b552">Near you</span>
+                <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:23px;line-height:1.15;letter-spacing:-.01em">Help around the corner</h4>
+                <p style="margin:0;font-size:14px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.62);text-wrap:pretty">Tavily searches for services close to your borough — food, care, work — and Claude keeps only what fits.</p>
+              </div>
+              <div style="position:relative;height:120px;border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.07);background:repeating-linear-gradient(135deg,#0d1015 0 10px,#11151b 10px 20px)">
+                <span style="position:absolute;left:12px;bottom:10px;font:400 11px ui-monospace,Menlo,monospace;color:rgba(244,244,242,.4)">map of your borough</span>
+                <span style="position:absolute;left:28%;top:30%;width:10px;height:10px;border-radius:50%;background:#f2b552;box-shadow:0 0 0 5px rgba(242,181,82,.25)"></span>
+                <span style="position:absolute;left:62%;top:52%;width:10px;height:10px;border-radius:50%;background:#f2b552;box-shadow:0 0 0 5px rgba(242,181,82,.25)"></span>
+                <span style="position:absolute;left:46%;top:18%;width:10px;height:10px;border-radius:50%;background:#f2b552;box-shadow:0 0 0 5px rgba(242,181,82,.25)"></span>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:6px;font-size:13.5px">
+                <span style="display:flex;align-items:center;gap:8px"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="" style="width:11px;height:11px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">Food pantries open this weekend</span>
+                <span style="display:flex;align-items:center;gap:8px"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="" style="width:11px;height:11px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">Workforce1 center + free workshops</span>
+                <span style="display:flex;align-items:center;gap:8px"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="" style="width:11px;height:11px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">Sliding-scale clinics taking new patients</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:24px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px 24px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:16px">
+            <h2 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:clamp(28px,3vw,40px);letter-spacing:-.02em">Tips most people learn too late</h2>
+            <span style="font-size:14px;color:rgba(244,244,242,.6)">Checked live against official sources</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));column-gap:48px">
+            <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid rgba(242,181,82,.16)">
+              <span style="font:500 12px ui-monospace,Menlo,monospace;color:#f2b552;padding-top:4px">01</span>
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.2">File in your first week.</span><span style="font-size:14.5px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.65);text-wrap:pretty">Benefits start from when you file, not when you lost your job.</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid rgba(242,181,82,.16)">
+              <span style="font:500 12px ui-monospace,Menlo,monospace;color:#f2b552;padding-top:4px">02</span>
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.2">Certify during the waiting week.</span><span style="font-size:14.5px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.65);text-wrap:pretty">Your first week isn’t paid, but skipping it can stall the claim.</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid rgba(242,181,82,.16)">
+              <span style="font:500 12px ui-monospace,Menlo,monospace;color:#f2b552;padding-top:4px">03</span>
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.2">Report pay when you earn it.</span><span style="font-size:14.5px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.65);text-wrap:pretty">Report gross earnings for the week you worked, not the week you were paid.</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid rgba(242,181,82,.16)">
+              <span style="font:500 12px ui-monospace,Menlo,monospace;color:#f2b552;padding-top:4px">04</span>
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.2">Hours matter more than dollars.</span><span style="font-size:14.5px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.65);text-wrap:pretty">Ten hours or less of part-time work in a week keeps your full benefit.</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid rgba(242,181,82,.16)">
+              <span style="font:500 12px ui-monospace,Menlo,monospace;color:#f2b552;padding-top:4px">05</span>
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.2">Don’t turn down suitable work lightly.</span><span style="font-size:14.5px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.65);text-wrap:pretty">Refusing a suitable job offer can cost you that week — or the whole claim.</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid rgba(242,181,82,.16)">
+              <span style="font:500 12px ui-monospace,Menlo,monospace;color:#f2b552;padding-top:4px">06</span>
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.2">Withhold taxes up front.</span><span style="font-size:14.5px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.65);text-wrap:pretty">Benefits are taxable. Choosing 10% federal withholding avoids a surprise in April.</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid rgba(242,181,82,.16)">
+              <span style="font:500 12px ui-monospace,Menlo,monospace;color:#f2b552;padding-top:4px">07</span>
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.2">Lost health insurance? You have 60 days.</span><span style="font-size:14.5px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.65);text-wrap:pretty">Losing job-based coverage opens a special enrollment window on NY State of Health.</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:36px minmax(0,1fr);gap:12px;padding:16px 0;border-bottom:1px solid rgba(242,181,82,.16)">
+              <span style="font:500 12px ui-monospace,Menlo,monospace;color:#f2b552;padding-top:4px">08</span>
+              <div style="display:flex;flex-direction:column;gap:4px"><span style="font-family:Newsreader,Georgia,serif;font-size:20px;line-height:1.2">Keep certifying while you appeal.</span><span style="font-size:14.5px;font-weight:300;line-height:1.5;color:rgba(244,244,242,.65);text-wrap:pretty">If you’re denied and appeal, keep certifying every week so you’re paid if you win.</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:40px">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:24px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:18px">
+            <h2 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:clamp(30px,3.4vw,44px);letter-spacing:-.02em">What it can help with</h2>
+            <span style="display:flex;align-items:center;gap:8px;font-size:14px;color:rgba(244,244,242,.6)"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="" style="width:13px;height:13px;object-fit:contain;filter:brightness(0) invert(1)">Each topic is searched live with Tavily</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px">
+
+            <div style="display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.45)">Benefits</span>
+              <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;letter-spacing:-.01em">Unemployment Insurance</h4>
+              <p style="margin:0;font-size:15px;font-weight:300;line-height:1.55;color:rgba(244,244,242,.65);text-wrap:pretty;flex:1">Whether you likely qualify, how to file, and what to expect for your weekly benefit amount.</p>
+              <span style="display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);font:400 12px ui-monospace,Menlo,monospace;color:#7fb0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Searched live with Tavily" title="Searched live with Tavily" style="width:12px;height:12px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">NYS Department of Labor</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.45)">Deadlines</span>
+              <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;letter-spacing:-.01em">Filing and certification</h4>
+              <p style="margin:0;font-size:15px;font-weight:300;line-height:1.55;color:rgba(244,244,242,.65);text-wrap:pretty;flex:1">Your first-week filing window and weekly certification, so a missed day never costs you a payment.</p>
+              <span style="display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);font:400 12px ui-monospace,Menlo,monospace;color:#7fb0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Searched live with Tavily" title="Searched live with Tavily" style="width:12px;height:12px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">dol.ny.gov</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.45)">Health</span>
+              <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;letter-spacing:-.01em">Health coverage</h4>
+              <p style="margin:0;font-size:15px;font-weight:300;line-height:1.55;color:rgba(244,244,242,.65);text-wrap:pretty;flex:1">Compare COBRA against Essential Plan and Medicaid options after losing employer insurance.</p>
+              <span style="display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);font:400 12px ui-monospace,Menlo,monospace;color:#7fb0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Searched live with Tavily" title="Searched live with Tavily" style="width:12px;height:12px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">NY State of Health</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.45)">Food & cash</span>
+              <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;letter-spacing:-.01em">SNAP and cash assistance</h4>
+              <p style="margin:0;font-size:15px;font-weight:300;line-height:1.55;color:rgba(244,244,242,.65);text-wrap:pretty;flex:1">Check eligibility and apply for food and cash support while you look for work.</p>
+              <span style="display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);font:400 12px ui-monospace,Menlo,monospace;color:#7fb0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Searched live with Tavily" title="Searched live with Tavily" style="width:12px;height:12px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">ACCESS HRA</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.45)">Housing</span>
+              <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;letter-spacing:-.01em">Rent and housing help</h4>
+              <p style="margin:0;font-size:15px;font-weight:300;line-height:1.55;color:rgba(244,244,242,.65);text-wrap:pretty;flex:1">Emergency rent help, One Shot Deals, and tenant protections if money gets tight.</p>
+              <span style="display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);font:400 12px ui-monospace,Menlo,monospace;color:#7fb0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Searched live with Tavily" title="Searched live with Tavily" style="width:12px;height:12px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">NYC HRA · Housing Connect</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.45)">Work</span>
+              <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;letter-spacing:-.01em">Job search and training</h4>
+              <p style="margin:0;font-size:15px;font-weight:300;line-height:1.55;color:rgba(244,244,242,.65);text-wrap:pretty;flex:1">Free career coaching, job listings, and funded training programs near you.</p>
+              <span style="display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);font:400 12px ui-monospace,Menlo,monospace;color:#7fb0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Searched live with Tavily" title="Searched live with Tavily" style="width:12px;height:12px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">Workforce1 Career Centers</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.45)">Rights</span>
+              <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;letter-spacing:-.01em">Severance and legal help</h4>
+              <p style="margin:0;font-size:15px;font-weight:300;line-height:1.55;color:rgba(244,244,242,.65);text-wrap:pretty;flex:1">Know your rights if you were fired, denied benefits, or owed final pay — and where to get free legal help.</p>
+              <span style="display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);font:400 12px ui-monospace,Menlo,monospace;color:#7fb0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Searched live with Tavily" title="Searched live with Tavily" style="width:12px;height:12px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">Legal Aid · NYS DOL</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.45)">Appeals</span>
+              <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;letter-spacing:-.01em">If your claim is denied</h4>
+              <p style="margin:0;font-size:15px;font-weight:300;line-height:1.55;color:rgba(244,244,242,.65);text-wrap:pretty;flex:1">How to request a hearing, what to bring, and the deadline to appeal.</p>
+              <span style="display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);font:400 12px ui-monospace,Menlo,monospace;color:#7fb0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Searched live with Tavily" title="Searched live with Tavily" style="width:12px;height:12px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">Unemployment Insurance Appeal Board</span>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:14px;padding:26px;border-radius:24px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.025)">
+              <span style="font:500 11px ui-monospace,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,244,242,.45)">Taxes</span>
+              <h4 style="margin:0;font-family:Newsreader,Georgia,serif;font-weight:400;font-size:24px;line-height:1.15;letter-spacing:-.01em">Taxes on benefits</h4>
+              <p style="margin:0;font-size:15px;font-weight:300;line-height:1.55;color:rgba(244,244,242,.65);text-wrap:pretty;flex:1">Unemployment is taxable — how withholding works and what to expect at tax time.</p>
+              <span style="display:flex;align-items:center;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,.06);font:400 12px ui-monospace,Menlo,monospace;color:#7fb0ff"><img src="https://raw.githubusercontent.com/lobehub/lobe-icons/refs/heads/master/packages/static-png/dark/tavily-color.png" alt="Searched live with Tavily" title="Searched live with Tavily" style="width:12px;height:12px;object-fit:contain;flex:none;filter:brightness(0) invert(1)">IRS · NYS Tax</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;padding:28px 28px 28px clamp(24px,3.5vw,44px);border-radius:999px;background:#0a0c10;border:1px solid rgba(255,255,255,.1)">
+          <span style="font-size:clamp(18px,2vw,24px);color:rgba(244,244,242,.6)">Ready to see your next steps?</span>
+          <button onClick="{{ goFlow }}" style="height:60px;padding:0 30px;border:none;border-radius:999px;background:#0b65d0;color:#fff;font-size:18px;font-weight:500;cursor:pointer;transition:background 300ms" style-hover="background:#1873e0">Start</button>
+        </div>
+
+        <p style="margin:-12px 0 0;font-size:13px;line-height:1.5;color:rgba(244,244,242,.45);max-width:720px">This guide isn’t affiliated with New York City or New York State and isn’t legal advice. Always confirm details on the official source it links to.</p>
+      </div>
+    </section>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;transitionMs&quot;:{&quot;editor&quot;:&quot;range&quot;,&quot;default&quot;:900,&quot;min&quot;:200,&quot;max&quot;:2000,&quot;step&quot;:50,&quot;unit&quot;:&quot;ms&quot;,&quot;tsType&quot;:&quot;number&quot;}}">
+const QUESTIONS = [
+  { id: 'how', short: 'How your job ended', title: 'How did your job end?', help: 'This affects which benefits you can claim.', options: [
+    { label: 'I was laid off', sub: 'Position cut, business closed, or lack of work' },
+    { label: 'I was fired', sub: 'Let go for performance or conduct' },
+    { label: 'I quit', sub: 'Left voluntarily' },
+    { label: 'My hours were cut', sub: 'Still employed, working less' } ] },
+  { id: 'when', short: 'Last day of work', title: 'When was your last day of work?', help: 'New York asks you to file in your first week of unemployment.', options: [
+    { label: 'Within the last week', sub: '' },
+    { label: '1–4 weeks ago', sub: '' },
+    { label: '1–6 months ago', sub: '' },
+    { label: 'More than 6 months ago', sub: '' } ] },
+  { id: 'where', short: 'Where you worked', title: 'Where did you work?', help: 'Benefits are usually filed in the state where you worked.', options: [
+    { label: 'New York State', sub: '' },
+    { label: 'Another state', sub: 'e.g. New Jersey or Connecticut' },
+    { label: 'Federal government or military', sub: '' },
+    { label: 'I was self-employed or a freelancer', sub: '' } ] },
+  { id: 'filed', short: 'Filed yet', title: 'Have you filed for unemployment yet?', help: 'Unemployment Insurance through the NYS Department of Labor.', options: [
+    { label: 'Not yet', sub: '' },
+    { label: 'I started but didn’t finish', sub: '' },
+    { label: 'Yes, I’ve filed', sub: '' } ] },
+  { id: 'borough', short: 'Borough', title: 'Which borough do you live in?', help: 'So we can find help near you.', options: [
+    { label: 'Manhattan', sub: '' }, { label: 'Brooklyn', sub: '' }, { label: 'Queens', sub: '' },
+    { label: 'The Bronx', sub: '' }, { label: 'Staten Island', sub: '' } ] }
+];
+
+class Component extends DCLogic {
+  state = { step: -1, visible: false, loaded: false, answers: {}, saidNo: false };
+  componentDidMount() {
+    this.t1 = setTimeout(() => this.setState({ loaded: true }), 60);
+    this.t2 = setTimeout(() => this.setState({ visible: true }), 500);
+  }
+  componentWillUnmount() { clearTimeout(this.t1); clearTimeout(this.t2); clearTimeout(this.t3); clearTimeout(this.t4); }
+  dur() { return this.props.transitionMs ?? 900; }
+  slide() { return Math.round(this.dur() * 1.35); }
+  go(step) {
+    if (this.busy) return; this.busy = true;
+    this.setState({ step, saidNo: false });
+    this.t3 = setTimeout(() => { this.busy = false; }, this.slide());
+  }
+  toolVals() {
+    const hq = this.state.hq ?? 18000, hrs = this.state.hours ?? 12, ws = this.state.ws || [true, true, false];
+    const rate = Math.max(140, Math.min(869, Math.round(hq / 26)));
+    const pct = hrs <= 10 ? 100 : hrs <= 16 ? 75 : hrs <= 21 ? 50 : hrs <= 30 ? 25 : 0;
+    const fmt = (n) => '$' + n.toLocaleString('en-US');
+    const ssn = this.state.ssn || '', pin = this.state.pin || '';
+    const seq = (x, p) => '8882098124' + ','.repeat(16) + '1,,,2,,,3,,,,1,,,' + x + ',,,' + x + ',,,,' + p + ',,,1,,,,,0';
+    const W = [['Applied on JobZone', 'Mon'], ['Workforce1 workshop', 'Wed'], ['Networking call', 'Fri']];
+    return {
+      ssnVal: ssn, pinVal: pin,
+      setSsn: (e) => this.setState({ ssn: e.target.value.replace(/\D/g, '').slice(0, 9) }),
+      setPin: (e) => this.setState({ pin: e.target.value.replace(/\D/g, '').slice(0, 4) }),
+      dialSeq: seq(ssn, pin),
+      dialPreview: seq(ssn ? '•'.repeat(ssn.length) : 'SSN', pin ? '•'.repeat(pin.length) : 'PIN'),
+      hqVal: hq, setHq: (e) => this.setState({ hq: Math.max(0, Number(e.target.value) || 0) }),
+      rateTxt: fmt(rate), totalTxt: fmt(rate * 26),
+      hours: hrs, setHours: (e) => this.setState({ hours: Number(e.target.value) }), partPct: pct,
+      wsCount: ws.filter(Boolean).length,
+      wsItems: W.map(([label, day], i) => ({ label, day, mark: ws[i] ? '✓' : '', ring: ws[i] ? '#f2b552' : 'rgba(255,255,255,.3)', fill: ws[i] ? '#f2b552' : 'transparent',
+        toggle: () => this.setState(s => { const a = [...(s.ws || [true, true, false])]; a[i] = !a[i]; return { ws: a }; }) }))
+    };
+  }
+  renderVals() {
+    const { step, visible, loaded, answers } = this.state;
+    const n = QUESTIONS.length, total = n + 2, slideDur = this.slide();
+    const panelOp = (i) => (i === step ? 1 : 0.12);
+    const panels = QUESTIONS.map((qd, i) => {
+      const done = !!answers[qd.id], cur = i === step;
+      return {
+        h: 100 / total, num: i + 1, total: n, title: qd.title, help: qd.help,
+        op: panelOp(i), pe: cur ? 'auto' : 'none', dur: slideDur,
+        nodeRing: cur || done ? '#3b86ee' : 'rgba(255,255,255,.3)',
+        nodeFill: done ? '#3b86ee' : 'transparent',
+        nodeGlow: cur ? 'rgba(59,134,238,.16)' : 'transparent',
+        options: qd.options.map(o => {
+          const sel = answers[qd.id] === o.label;
+          return { label: o.label, sub: o.sub,
+            bg: sel ? 'rgba(11,101,208,.22)' : 'rgba(255,255,255,.035)',
+            border: sel ? '#3b86ee' : 'rgba(255,255,255,.09)',
+            ring: sel ? '#3b86ee' : 'rgba(255,255,255,.3)',
+            dot: sel ? '#3b86ee' : 'transparent',
+            pick: () => {
+              if (this.busy || this.state.step !== i) return;
+              this.setState(s => ({ answers: { ...s.answers, [qd.id]: o.label } }));
+              this.t4 = setTimeout(() => this.go(i + 1), 380);
+            } };
+        })
+      };
+    });
+    return {
+      pageOp: loaded ? 1 : 0, op: visible ? 1 : 0, dur: this.dur(), slideDur,
+      trackH: total * 100, panelH: 100 / total, trackY: -((step + 1) / total) * 100,
+      introOp: step === -1 ? 1 : 0.12, doneOp: step >= n ? 1 : 0.12,
+      backOp: step >= 0 ? 1 : 0, backPe: step >= 0 ? 'auto' : 'none',
+      panels,
+      recap: QUESTIONS.map(x => ({ q: x.short, a: answers[x.id] || '—' })),
+      tavRef: this.tavRef || (this.tavRef = (el) => { if (el && document.fonts) document.fonts.ready.then(() => { const w = Math.round(el.getBoundingClientRect().width); if (w && w !== this.state.brandW) this.setState({ brandW: w }); }); }),
+      brandW: this.state.brandW || 78,
+      claudeRef: this.claudeRef || (this.claudeRef = (el) => { if (el && document.fonts) document.fonts.ready.then(() => { const r = el.getBoundingClientRect().width / parseFloat(getComputedStyle(el).fontSize); if (r && r !== this.state.claudeRatio) this.setState({ claudeRatio: r }); }); }),
+      claudeFs: this.state.claudeRatio ? Math.floor((((this.state.brandW || 78) - 20) / this.state.claudeRatio) * 10) / 10 : 19,
+      showFlow: this.state.tab !== 'how', showHow: this.state.tab === 'how',
+      flowBg: this.state.tab !== 'how' ? 'rgba(255,255,255,.1)' : 'transparent', flowFg: this.state.tab !== 'how' ? '#fff' : 'rgba(244,244,242,.6)',
+      howBg: this.state.tab === 'how' ? 'rgba(255,255,255,.1)' : 'transparent', howFg: this.state.tab === 'how' ? '#fff' : 'rgba(244,244,242,.6)',
+      goHow: () => this.setState({ tab: 'how' }),
+      ...this.toolVals(),
+      tkOpen: !!this.state.tkOpen, tkClosed: !this.state.tkOpen,
+      tkLabel: this.state.tkOpen ? 'Hide' : 'Show all', tkRot: this.state.tkOpen ? 180 : 0, tkRows: this.state.tkOpen ? '1fr' : '0fr', tkOp: this.state.tkOpen ? 1 : 0, tkPe: this.state.tkOpen ? 'auto' : 'none',
+      toggleTk: () => this.setState(s => ({ tkOpen: !s.tkOpen })),
+      goFlow: () => this.setState({ tab: 'flow' }),
+      start: () => this.go(0),
+      sayNo: () => this.setState({ saidNo: true }),
+      saidNo: this.state.saidNo,
+      back: () => { if (step >= 0) this.go(step - 1); },
+      restart: (e) => { e && e.preventDefault && e.preventDefault(); this.busy = false; this.setState({ answers: {} }); this.go(-1); }
+    };
+  }
+}
+</script>
+</body>
+</html>
