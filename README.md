@@ -12,11 +12,13 @@ A one-question-at-a-time questionnaire for New Yorkers who lost (or are losing) 
 | Method | Path | Body | Returns |
 |---|---|---|---|
 | GET | `/api/questions` | | `{questions: [{id, title, type, help?, options?[{value,label}], optional?, min?, max?}]}` |
-| POST | `/api/plan` | `{answers: {questionId: value \| [values] \| text}}` | `{plan: {summary, estimated_benefits, actions[{title, priority, category, why, deadline, steps[], links[{label,url}]}], watch_outs[]}, sources[{topic, results[{title,url,content}]}], meta{model, searches, seconds}}` |
-| POST | `/api/chat` | `{message, answers, plan?, history?[{role, content}]}` | `{reply (markdown), searches[]}` |
+| POST | `/api/plan` | `{answers?: {questionId: value \| [values] \| text}, question?: "free text"}` (either or both; partial answers OK) | `{plan: {summary, estimated_benefits, actions[{title, priority, category, why, deadline, steps[], links[{label,url}]}], watch_outs[]}, sources[{topic, results[{title,url,content}]}], meta{model, searches, seconds}}` |
+| POST | `/api/chat` | `{message, answers?, plan?, history?[{role, content}]}` | `{reply (markdown), searches[]}` |
 | GET | `/healthz` | | `{ok, model, anthropic_key, tavily_key}` |
 
 Interactive docs at `/docs`. CORS is open by default (`ALLOWED_ORIGINS`).
+
+To change the click-through questions, edit [`backend/questions.py`](backend/questions.py) (ids, titles, options); the frontend renders whatever `/api/questions` returns.
 
 ## Run locally
 

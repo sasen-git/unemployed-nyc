@@ -136,8 +136,13 @@ def build_queries(a: dict[str, Any]) -> list[dict[str, Any]]:
     return q
 
 
-async def research(a: dict[str, Any]) -> list[dict[str, Any]]:
+async def research(a: dict[str, Any], question: str = "") -> list[dict[str, Any]]:
     queries = build_queries(a)
+    if question.strip():
+        queries.insert(
+            0,
+            {"topic": "Your question", "query": f"New York City {question.strip()}"[:390]},
+        )
 
     async def one(spec: dict[str, Any]) -> dict[str, Any]:
         kwargs = {k: v for k, v in spec.items() if k != "topic"}
@@ -213,7 +218,11 @@ def profile_text(a: dict[str, Any]) -> str:
 
 
 class PlanRequest(BaseModel):
-    answers: dict[str, Any] = Field(..., description="Question id -> option value(s) or free text, per GET /api/questions")
+    answers: dict[str, Any] = Field(
+        default_factory=dict,
+        description="Question id -> option value(s) or free text, per GET /api/questions. Partial or empty is fine.",
+    )
+    question: str = Field("", description="Optional free-text question/situation typed by the user.")
 
 
 class ChatMessage(BaseModel):
@@ -260,13 +269,17 @@ async def healthz() -> dict[str, Any]:
 async def plan(req: PlanRequest) -> dict[str, Any]:
     started = time.time()
     try:
-        sources = await research(req.answers)
+        if not req.answers and not req.question.strip():
+            raise HTTPException(422, "Send some answers or a typed question.")
+        sources = await research(req.answers, req.question)
         user = (
-            f"Today is {time.strftime('%Y-%m-%d')}.\n\nTHEIR ANSWERS:\n{profile_text(req.answers)}\n\n"
-            f"LIVE RESEARCH (Tavily, just fetched):\n{json.dumps(sources, ensure_ascii=False)}\n\n"
+            f"Today is {time.strftime('%Y-%m-%d')}.\n\nTHEIR ANSWERS:\n{profile_text(req.answers) or '(none given)'}\n\n"
+            + (f"WHAT THEY TYPED (answer this directly in the summary and actions):\n{req.question.strip()}\n\n" if req.question.strip() else "")
+            + f"LIVE RESEARCH (Tavily, just fetched):\n{json.dumps(sources, ensure_ascii=False)}\n\n"
             "Build 6-10 prioritized actions, most time-sensitive first (e.g. file UI right away, "
             "COBRA/Marketplace windows, SNAP, health coverage, Workforce1, free events in their borough, "
-            "budgeting/creditors). Each action needs concrete steps and 1-3 links."
+            "budgeting/creditors). Each action needs concrete steps and 1-3 links. If answers are missing, "
+            "make reasonable assumptions for an NYC resident and say what to check."
         )
         resp = await claude().messages.create(
             model=MODEL,
