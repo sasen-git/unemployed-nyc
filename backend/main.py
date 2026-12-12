@@ -176,9 +176,9 @@ _ACTION = {
             "type": "string",
             "enum": ["income", "food", "health", "housing", "jobs", "community", "legal", "money"],
         },
-        "why": {"type": "string", "description": "Why this applies to THEM, referencing their answers."},
+        "why": {"type": "string", "description": "ONE short sentence (max ~15 words) on why this applies to them."},
         "deadline": {"type": "string", "description": "Deadline or timing if any, else empty string."},
-        "steps": {"type": "array", "items": {"type": "string"}},
+        "steps": {"type": "array", "items": {"type": "string"}, "description": "2-3 short steps, max ~12 words each."},
         "links": {"type": "array", "items": _LINK},
     },
     "required": ["title", "priority", "category", "why", "deadline", "steps", "links"],
@@ -188,13 +188,13 @@ _ACTION = {
 PLAN_SCHEMA = {
     "type": "object",
     "properties": {
-        "summary": {"type": "string", "description": "2-3 sentence plain-English read of their situation."},
+        "summary": {"type": "string", "description": "ONE plain-English sentence on their situation."},
         "estimated_benefits": {
             "type": "string",
-            "description": "Rough, clearly-hedged note on what they may qualify for (e.g. UI weekly range).",
+            "description": "One short hedged line on what they may qualify for (e.g. 'UI: up to ~$869/wk'), or empty.",
         },
         "actions": {"type": "array", "items": _ACTION},
-        "watch_outs": {"type": "array", "items": {"type": "string"}},
+        "watch_outs": {"type": "array", "items": {"type": "string"}, "description": "0-2 short warnings."},
     },
     "required": ["summary", "estimated_benefits", "actions", "watch_outs"],
     "additionalProperties": False,
@@ -247,7 +247,7 @@ def explain(exc: Exception) -> str:
 
 @app.get("/")
 async def root() -> dict[str, Any]:
-    return {"name": "Unemployed-NYC API", "docs": "/docs", "endpoints": ["/api/questions", "/api/plan", "/api/chat", "/healthz"]}
+    return {"name": "Unemployed-NYC API", "docs": "/docs", "endpoints": ["/api/questions", "/api/next-questions", "/api/plan", "/api/chat", "/healthz"]}
 
 
 @app.get("/api/questions")
@@ -276,9 +276,10 @@ async def plan(req: PlanRequest) -> dict[str, Any]:
             f"Today is {time.strftime('%Y-%m-%d')}.\n\nTHEIR ANSWERS:\n{profile_text(req.answers) or '(none given)'}\n\n"
             + (f"WHAT THEY TYPED (answer this directly in the summary and actions):\n{req.question.strip()}\n\n" if req.question.strip() else "")
             + f"LIVE RESEARCH (Tavily, just fetched):\n{json.dumps(sources, ensure_ascii=False)}\n\n"
-            "Build 5-8 prioritized actions, most time-sensitive first. Unemployment Insurance comes first "
+            "Keep it tight and scannable: 4-6 prioritized actions, most time-sensitive first, short imperative titles "
+            "(max ~6 words), one-sentence why, 2-3 short steps, 1-2 links each. Unemployment Insurance comes first "
             "unless they've filed (then: certify weekly, next steps). Then food (SNAP), health coverage, "
-            "Workforce1 and free events in their borough, money/rent. Each action needs concrete steps and 1-3 links. If answers are missing, "
+            "Workforce1 and free events in their borough, money/rent. If answers are missing, "
             "make reasonable assumptions for an NYC resident and say what to check."
         )
         resp = await claude().messages.create(
@@ -309,6 +310,79 @@ async def plan(req: PlanRequest) -> dict[str, Any]:
         ],
         "meta": {"model": MODEL, "searches": len(sources), "seconds": round(time.time() - started, 1)},
     }
+
+
+# ---------------------------------------------------------------- Adaptive follow-up questions (Claude decides)
+
+_NQ_OPTION = {
+    "type": "object",
+    "properties": {"label": {"type": "string"}, "sub": {"type": "string", "description": "Optional hint, else empty."}},
+    "required": ["label", "sub"],
+    "additionalProperties": False,
+}
+NEXTQ_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "questions": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string", "description": "snake_case id"},
+                    "short": {"type": "string", "description": "2-4 word recap label, e.g. 'Work authorization'"},
+                    "title": {"type": "string", "description": "The question, max ~10 words, ends with '?'"},
+                    "help": {"type": "string", "description": "One short line on why we ask."},
+                    "options": {"type": "array", "items": _NQ_OPTION, "description": "3-5 options"},
+                },
+                "required": ["id", "short", "title", "help", "options"],
+                "additionalProperties": False,
+            },
+        }
+    },
+    "required": ["questions"],
+    "additionalProperties": False,
+}
+
+
+class NextQuestionsRequest(BaseModel):
+    answers: dict[str, Any] = {}
+
+
+@app.post("/api/next-questions")
+async def next_questions(req: NextQuestionsRequest) -> dict[str, Any]:
+    """Claude picks 2-4 extra multiple-choice questions that would change this person's plan."""
+    user = (
+        f"A New Yorker answered our base questionnaire:\n{profile_text(req.answers) or '(none)'}\n\n"
+        "Pick 2-4 follow-up multiple-choice questions whose answers would most change which benefits and "
+        "steps we recommend (e.g. work authorization/immigration status, severance or final pay, health "
+        "insurance now, household income, kids or dependents, rent burden, union membership). Do not repeat "
+        "anything already answered. Keep titles short and kind; options are short labels. Include a "
+        "'Prefer not to say' option on sensitive questions."
+    )
+    try:
+        resp = await claude().messages.create(
+            model=MODEL,
+            max_tokens=4000,
+            system=SYSTEM,
+            output_config={"effort": "low", "format": {"type": "json_schema", "schema": NEXTQ_SCHEMA}},
+            messages=[{"role": "user", "content": user}],
+        )
+    except Exception as exc:
+        raise HTTPException(502, explain(exc)) from exc
+    text = next((b.text for b in resp.content if b.type == "text"), None)
+    if resp.stop_reason == "refusal" or not text:
+        return {"questions": []}
+    try:
+        qs = json.loads(text).get("questions", [])
+    except json.JSONDecodeError:
+        return {"questions": []}
+    base_ids = {q["id"] for q in QUESTIONS}
+    out = []
+    for q in qs[:4]:
+        opts = [{"label": o["label"], **({"sub": o["sub"]} if o.get("sub") else {})} for o in q.get("options", []) if o.get("label")]
+        if q.get("title") and len(opts) >= 2 and q.get("id") not in base_ids:
+            out.append({"id": "x_" + q["id"], "short": q["short"], "title": q["title"], "help": q.get("help", ""), "options": opts[:6]})
+    return {"questions": out}
 
 
 # ---------------------------------------------------------------- Follow-up chat (Claude + Tavily tool)

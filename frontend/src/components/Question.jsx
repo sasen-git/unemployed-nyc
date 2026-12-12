@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-export default function Question({ q, n, total, value, onPick, onBack }) {
+export default function Question({ q, n, total, value, onPick, onBack, note = "" }) {
   const refs = useRef([]);
   const titleId = `q-${q.id}`;
   const sel = q.options.findIndex((o) => o.label === value);
@@ -15,12 +15,11 @@ export default function Question({ q, n, total, value, onPick, onBack }) {
   }
 
   return (
-    <div className="col">
+    <div className="col q-timeline">
       <div className="q-top">
-        <span>Question {n} of {total}</span>
+        <span className="q-label"><span className="q-marker" aria-hidden="true" />Question {n} of {total}</span>
         <button className="back" onClick={onBack}>← Back</button>
       </div>
-      <div className="track"><div className="fill" style={{ width: `${(n / total) * 100}%` }} /></div>
       <h2 className="q-title" id={titleId} tabIndex={-1} data-autofocus>{q.title}</h2>
       <p className="help">{q.help}</p>
       <div className="options" role="radiogroup" aria-labelledby={titleId}>
@@ -36,6 +35,7 @@ export default function Question({ q, n, total, value, onPick, onBack }) {
           </button>
         ))}
       </div>
+      {note && <p className="q-note" role="status"><span className="dot" aria-hidden="true" />{note}</p>}
     </div>
   );
 }

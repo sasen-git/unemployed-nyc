@@ -150,3 +150,57 @@ h2.recap-title { font-family: var(--serif); font-weight: 400; font-size: clamp(4
   .content { transition: opacity 150ms ease; } .content.out { filter: none; transform: none; }
   .fill { transition: none; } .dot { animation: none; }
 }
+.brand { display: block; width: auto; }
+.tavily-logo { height: 26px; }
+.claude-logo { height: 22px; }
+@media (max-width: 640px) { .tavily-logo { height: 20px; } .claude-logo { height: 17px; } }
+
+/* === artifact update (design v2) === */
+.credits { display: flex; align-items: center; gap: 12px; color: var(--text-muted); font-size: 12px; }
+.credits .powered { color: rgba(244, 244, 242, 0.5); white-space: nowrap; }
+.logo-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.logo-stack .brand { display: block; }
+.logo-stack .tavily-logo { height: 20px; }
+.logo-stack .claude-logo { height: 17px; }
+
+.pill .btn-primary { background: #1565d8; width: 64px; min-width: 64px; height: 40px; padding: 0; font-size: 15px; font-weight: 500; border-radius: 999px; }
+.pill .btn-primary:hover { background: #1F6FE0; }
+
+.q-timeline { position: relative; padding-left: 28px; }
+.q-timeline::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; width: 1px; background: rgba(255, 255, 255, 0.15); }
+.q-top { font-size: 12px; color: rgba(244, 244, 242, 0.5); }
+.q-label { position: relative; display: inline-block; }
+.q-marker { position: absolute; left: -28px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; border-radius: 50%; border: 2px solid #1F6FE0; background: transparent; box-sizing: border-box; }
+.back { font-size: 12px; color: rgba(244, 244, 242, 0.6); padding: 6px 4px; margin: -6px -4px; }
+.q-timeline .options { margin-top: 28px; }
+.option { border-radius: 10px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); min-height: 56px; padding: 16px 18px; }
+.option:hover { border-color: rgba(255, 255, 255, 0.2); }
+.option[aria-checked="true"] { background: rgba(31, 111, 224, 0.18); border-color: #1F6FE0; }
+.opt-label { font-size: 15px; color: #fff; }
+.opt-sub { font-size: 12px; color: var(--text-faint); margin-top: 2px; }
+.option[aria-checked="true"] .radio { border-color: #1F6FE0; }
+.option[aria-checked="true"] .radio::after { background: #1F6FE0; }
+
+@media (max-width: 640px) {
+  .credits { font-size: 11px; gap: 8px; }
+  .logo-stack .tavily-logo { height: 18px; }
+  .logo-stack .claude-logo { height: 15px; }
+  .q-timeline { padding-left: 24px; }
+  .q-marker { left: -24px; }
+  .q-timeline::before { left: 7px; }
+  .pill .btn-primary { width: 64px; min-width: 64px; }
+  .option { padding: 14px 14px; gap: 10px; }
+  .opt-label { font-size: 15px; }
+}
+
+/* === smooth view swap (round 2) ===
+   The old intro animation used fill-mode "both", which pinned opacity at 1 and let views swap mid-blur.
+   Now: one-time entrance only, and a short blur-free fade; the view is swapped only while fully hidden. */
+.content { animation: contentIn 700ms ease 200ms backwards; transition: opacity var(--t) ease, transform var(--t) var(--ease-move); filter: none; }
+.content.out { opacity: 0; filter: none; transform: translateY(8px); transition-duration: calc(var(--t) * 0.8); }
+.q-note { display: flex; align-items: center; gap: 10px; margin-top: 20px; color: var(--text-muted); font-size: 13px; }
+.q-note .dot { width: 8px; height: 8px; border-radius: 50%; background: #1F6FE0; animation: qpulse 1s ease-in-out infinite alternate; }
+@keyframes qpulse { from { opacity: .35; } to { opacity: 1; } }
+.status .dot { width: 16px; height: 16px; border-radius: 50%; background: #1F6FE0; box-shadow: 0 0 0 4px rgba(31,111,224,0.18); flex: none; }
+.status .dot.done { background: transparent; border: 2px solid #1F6FE0; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .content { animation: none; } .content.out { transform: none; } }

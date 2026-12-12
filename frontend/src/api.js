@@ -23,3 +23,6 @@ export const getQuestions = () => call("/api/questions").then((d) => d.questions
 export const buildPlan = (answers, question = "") => call("/api/plan", { answers, question });
 export const sendChat = (payload) => call("/api/chat", payload);
 export const warmUp = () => fetch(base + "/healthz").catch(() => {}); // wake Render free instance early
+// Claude picks 2-4 extra questions for this person; empty list on any failure so the quiz never blocks.
+export const nextQuestions = (answers) =>
+  call("/api/next-questions", { answers }, 25000).then((d) => d.questions || []).catch(() => []);

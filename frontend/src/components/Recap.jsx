@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { QUESTIONS } from "../content/questions.js";
 import { buildPlan } from "../api.js";
 import Plan from "./Plan.jsx";
@@ -9,7 +9,16 @@ export function onComplete(answers, question) {
   return buildPlan(answers, question);
 }
 
-export default function Recap({ answers, question, onRestart }) {
+export default function Recap({ answers: rawAnswers, question, questions, onRestart }) {
+  const qs = questions && questions.length ? questions : QUESTIONS;
+  const answers = useMemo(() => {
+    const out = {};
+    for (const [k, v] of Object.entries(rawAnswers || {})) {
+      if (k.startsWith("x_")) out[qs.find((q) => q.id === k)?.short || k] = v;
+      else out[k] = v;
+    }
+    return out;
+  }, [rawAnswers, qs]);
   const [state, setState] = useState({ status: "loading", data: null, error: "" });
   const [secs, setSecs] = useState(0);
 
@@ -31,7 +40,7 @@ export default function Recap({ answers, question, onRestart }) {
 
   return (
     <div className="col">
-      <div className="status" role="status">
+      <div className="status" role="status" style={{ position: "relative" }}>
         <span className={`dot ${state.status !== "loading" ? "done" : ""}`} aria-hidden="true" />
         {state.status === "loading" && <span>Searching NYC and New York State resources… {secs > 3 && <span>({secs}s)</span>}</span>}
         {state.status === "done" && <span>Found {state.data.meta?.searches} live sources with Tavily · plan written by Claude</span>}
@@ -42,8 +51,8 @@ export default function Recap({ answers, question, onRestart }) {
         {typedOnly ? (
           <div className="recap-row"><dt>Your question</dt><dd>{question}</dd></div>
         ) : (
-          QUESTIONS.map((q) => (
-            <div className="recap-row" key={q.id}><dt>{q.short}</dt><dd>{answers[q.id] || "—"}</dd></div>
+          qs.filter((q) => rawAnswers?.[q.id]).map((q) => (
+            <div className="recap-row" key={q.id}><dt>{q.short}</dt><dd>{rawAnswers[q.id]}</dd></div>
           ))
         )}
       </dl>

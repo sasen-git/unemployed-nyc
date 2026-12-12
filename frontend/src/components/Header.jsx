@@ -7,10 +7,13 @@ export default function Header({ onRestart }) {
         <span className="logo-mark" aria-hidden="true">NYC</span>
         <span className="logo-word" aria-hidden="true">Unemployed</span>
       </button>
-      {/* TODO: swap text wordmarks for official Tavily and Claude brand assets. */}
+      {/* Official brand assets: tavily-ai GitHub (wordmark recoloured for dark bg) and Anthropic's Claude logo (Ivory). */}
       <div className="credits">
-        <span>powered by</span><span className="tavily">tavily</span>
-        <span>and</span><span className="claude"><span className="claude-dot" aria-hidden="true" />Claude</span>
+        <span className="powered">powered by</span>
+        <div className="logo-stack">
+          <img className="brand tavily-logo" src="/brand/tavily.svg" alt="Tavily" />
+          <img className="brand claude-logo" src="/brand/claude.svg" alt="Claude" />
+        </div>
       </div>
     </header>
   );
