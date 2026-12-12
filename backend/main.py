@@ -29,6 +29,8 @@ from questions import QUESTIONS, to_readable
 load_dotenv(find_dotenv())
 
 MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5")  # or claude-opus-5-5
+PLAN_EFFORT = os.getenv("PLAN_EFFORT", "medium")  # low | medium | high: lower is faster
+CHAT_EFFORT = os.getenv("CHAT_EFFORT", "low")
 ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
 
 app = FastAPI(title="Unemployed-NYC API", version="0.2.0")
@@ -156,47 +158,43 @@ async def research(a: dict[str, Any]) -> list[dict[str, Any]]:
 
 # ---------------------------------------------------------------- Claude plan
 
-PLAN_TOOL = {
-    "name": "submit_action_plan",
-    "description": "Return the prioritized, personalized action plan.",
-    "input_schema": {
-        "type": "object",
-        "properties": {
-            "summary": {"type": "string", "description": "2-3 sentence plain-English read of their situation."},
-            "estimated_benefits": {
-                "type": "string",
-                "description": "Rough, clearly-hedged note on what they may qualify for (e.g. UI weekly range).",
-            },
-            "actions": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "properties": {
-                        "title": {"type": "string", "description": "Imperative, e.g. 'Apply for unemployment insurance'"},
-                        "priority": {"type": "string", "enum": ["urgent", "this_week", "soon", "optional"]},
-                        "category": {
-                            "type": "string",
-                            "enum": ["income", "food", "health", "housing", "jobs", "community", "legal", "money"],
-                        },
-                        "why": {"type": "string", "description": "Why this applies to THEM, referencing their answers."},
-                        "deadline": {"type": "string", "description": "Deadline or timing if any, else empty."},
-                        "steps": {"type": "array", "items": {"type": "string"}},
-                        "links": {
-                            "type": "array",
-                            "items": {
-                                "type": "object",
-                                "properties": {"label": {"type": "string"}, "url": {"type": "string"}},
-                                "required": ["label", "url"],
-                            },
-                        },
-                    },
-                    "required": ["title", "priority", "category", "why", "steps", "links"],
-                },
-            },
-            "watch_outs": {"type": "array", "items": {"type": "string"}},
+_LINK = {
+    "type": "object",
+    "properties": {"label": {"type": "string"}, "url": {"type": "string"}},
+    "required": ["label", "url"],
+    "additionalProperties": False,
+}
+_ACTION = {
+    "type": "object",
+    "properties": {
+        "title": {"type": "string", "description": "Imperative, e.g. 'Apply for unemployment insurance'"},
+        "priority": {"type": "string", "enum": ["urgent", "this_week", "soon", "optional"]},
+        "category": {
+            "type": "string",
+            "enum": ["income", "food", "health", "housing", "jobs", "community", "legal", "money"],
         },
-        "required": ["summary", "actions"],
+        "why": {"type": "string", "description": "Why this applies to THEM, referencing their answers."},
+        "deadline": {"type": "string", "description": "Deadline or timing if any, else empty string."},
+        "steps": {"type": "array", "items": {"type": "string"}},
+        "links": {"type": "array", "items": _LINK},
     },
+    "required": ["title", "priority", "category", "why", "deadline", "steps", "links"],
+    "additionalProperties": False,
+}
+# Structured outputs (output_config.format). Note: forced tool_choice is rejected by Sonnet 5.5 / Opus 5.5.
+PLAN_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "summary": {"type": "string", "description": "2-3 sentence plain-English read of their situation."},
+        "estimated_benefits": {
+            "type": "string",
+            "description": "Rough, clearly-hedged note on what they may qualify for (e.g. UI weekly range).",
+        },
+        "actions": {"type": "array", "items": _ACTION},
+        "watch_outs": {"type": "array", "items": {"type": "string"}},
+    },
+    "required": ["summary", "estimated_benefits", "actions", "watch_outs"],
+    "additionalProperties": False,
 }
 
 SYSTEM = (
@@ -272,10 +270,9 @@ async def plan(req: PlanRequest) -> dict[str, Any]:
         )
         resp = await claude().messages.create(
             model=MODEL,
-            max_tokens=6000,
+            max_tokens=16000,
             system=SYSTEM,
-            tools=[PLAN_TOOL],
-            tool_choice={"type": "tool", "name": "submit_action_plan"},
+            output_config={"effort": PLAN_EFFORT, "format": {"type": "json_schema", "schema": PLAN_SCHEMA}},
             messages=[{"role": "user", "content": user}],
         )
     except HTTPException:
@@ -283,11 +280,17 @@ async def plan(req: PlanRequest) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(502, explain(exc)) from exc
 
-    block = next((b for b in resp.content if b.type == "tool_use"), None)
-    if block is None:
-        raise HTTPException(502, "Claude did not return a plan.")
+    if resp.stop_reason == "refusal":
+        raise HTTPException(502, "Claude declined to build this plan. Try rephrasing your answers.")
+    text = next((b.text for b in resp.content if b.type == "text"), None)
+    if not text:
+        raise HTTPException(502, f"Claude did not return a plan (stop_reason={resp.stop_reason}).")
+    try:
+        plan_data = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise HTTPException(502, f"Claude returned malformed JSON (stop_reason={resp.stop_reason}).") from exc
     return {
-        "plan": block.input,
+        "plan": plan_data,
         "sources": [
             {"topic": s["topic"], "results": [r for r in s["results"] if r.get("url")]} for s in sources
         ],
@@ -334,12 +337,15 @@ async def chat(req: ChatRequest) -> dict[str, Any]:
             use_tools = turn < 4
             resp = await claude().messages.create(
                 model=MODEL,
-                max_tokens=2000,
+                max_tokens=8000,
                 system=system,
+                output_config={"effort": CHAT_EFFORT},
                 messages=messages,
                 **({"tools": [SEARCH_TOOL]} if use_tools else {}),
             )
             messages.append({"role": "assistant", "content": resp.content})
+            if resp.stop_reason == "refusal":
+                return {"reply": "Sorry, I can't help with that one. Try asking another way.", "searches": searches}
             uses = [b for b in resp.content if b.type == "tool_use"]
             if not uses:
                 text = "\n".join(b.text for b in resp.content if b.type == "text").strip()
