@@ -48,3 +48,41 @@
 .tk-ta{width:100%;height:170px;resize:vertical;line-height:1.4}
 .tk-empty{font-size:13px;color:var(--text-muted);padding:6px 0}
 .tk-amber{color:#f2b544;font-size:13px}
+
+/* === cleanup pass: align with page column, even rhythm, aligned widgets === */
+.tk{max-width:none;padding:0;margin:0}
+.hiw-tips{margin-top:0}
+.tk-head{padding-bottom:18px;margin-bottom:32px}
+.tk-grid{gap:24px;grid-auto-rows:auto}
+/* Each card spans 4 subgrid rows (eyebrow, title, text, widget) so widgets line up across a row. */
+@supports (grid-template-rows:subgrid){
+  .tk-card{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0}
+}
+.tk-card{padding:26px 24px 24px;border-radius:22px;border-color:rgba(242,181,68,0.16);background:linear-gradient(180deg,rgba(242,181,68,0.05),rgba(255,255,255,0.012) 55%)}
+.tk-card h3{font-size:23px;line-height:1.2;margin:10px 0 8px}
+.tk-desc{font-size:14px;line-height:1.55;margin:0 0 20px}
+.tk-w{margin-top:0;align-self:start;padding:16px;border-radius:16px;background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.05)}
+.tk-note{font-size:12px;margin:14px 0 0}
+.tk-call{padding:10px 10px 10px 18px;margin-bottom:10px;gap:12px}
+.tk-call:last-of-type{margin-bottom:0}
+.tk-call small{margin-bottom:2px}
+.tk-call b{font-size:15px;letter-spacing:.01em}
+.tk-btn-round{width:40px;height:40px}
+.tk-btn-round svg{width:18px;height:18px}
+.tk-row{padding:10px 0;gap:12px;line-height:1.35}
+.tk-top{margin-bottom:10px}
+.tk-bar{height:5px;margin-bottom:6px}
+.tk-big{font-size:42px;margin:18px 0 6px}
+.tk-range{margin:10px 0 4px}
+.tk-days{gap:6px;margin-bottom:14px}
+.tk-day{padding:8px 0}
+.tk-split{gap:12px}
+.tk-add{margin-top:12px}
+.tk-ta{height:150px;padding:12px;line-height:1.5}
+.tk-pill{padding:9px 16px}
+@media(max-width:600px){.tk-card{padding:22px 18px 18px}.tk-w{padding:14px}}
+/* 8 tools: a 2x4 grid reads cleaner than 3 columns with a gap at the end */
+.tk-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:640px){.tk-grid{grid-template-columns:minmax(0,1fr)}}
+.tk-big small{white-space:nowrap}
+.tk-row em{max-width:40%}
