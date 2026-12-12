@@ -5,11 +5,10 @@ export default function Intro({ onYes, onAsk }) {
   return (
     <div className="intro-wrap">
       <h1 className="hero-title" tabIndex={-1} data-autofocus>
-        you're unemployed.<span className="sub">What's next?</span>
+        you're unemployed.<span className="sub">what's next?</span>
       </h1>
       <div className="hero">
-        {/* TODO: replace illustration with the licensed Manhattan skyline photo from the mock. */}
-        <img className="hero-img" src="/skyline.svg" alt="Manhattan skyline with the Empire State Building at sunset" />
+        <img className="hero-img" src="/empire-state.jpg" alt="Manhattan skyline with the Empire State Building at sunset" />
         <div className="pill">
           <span className="pill-q">Are you unemployed and living in NY?</span>
           <div className="pill-btns">

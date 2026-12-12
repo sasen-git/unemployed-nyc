@@ -2,7 +2,8 @@ export default function Header({ onRestart, onHow, how = false }) {
   return (
     <header className="header">
       <button className="logo" onClick={onRestart} aria-label="NYC Unemployed, start over">
-        <img className="logo-img" src="/brand/nyc-unemployed.png" alt="NYC Unemployed" />
+        <img className="logo-nyc" src="/brand/nyc-logo-white.png" alt="NYC" />
+        <span className="logo-word">Unemployed</span>
       </button>
       <nav className="seg" aria-label="Sections">
         <button className={how ? "" : "on"} aria-current={how ? undefined : "page"} onClick={onRestart}>Get started</button>
