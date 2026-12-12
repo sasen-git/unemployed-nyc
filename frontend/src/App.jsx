@@ -91,7 +91,7 @@ export default function App() {
       <div className="panel">
         <Header onRestart={restart} how={s.view === "how"} onHow={() => s.view !== "how" && go({ view: "how" }, "How it works")} />
         <main className={`content ${s.view === "intro" || s.view === "how" ? "intro" : ""} ${s.out ? "out" : ""}`}>
-          {s.view === "how" && <HowItWorks onStart={startQuiz} />}
+          {s.view === "how" && <HowItWorks onStart={startQuiz} answers={s.answers} />}
           {s.view === "intro" && <Intro onYes={startQuiz} onAsk={askTyped} />}
           {s.view === "quiz" && (
             <Question key={all[s.step].id} q={all[s.step]} n={s.step + 1} total={Math.max(all.length, s.step + 1)}

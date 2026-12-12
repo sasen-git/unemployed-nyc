@@ -44,3 +44,20 @@
 @media(max-width:900px){.hiw-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:760px){.hiw-cols{grid-template-columns:1fr}.hiw-h1{font-size:40px}.hiw{gap:64px}}
 @media(max-width:600px){.hiw-grid{grid-template-columns:1fr}.hiw-h2{font-size:34px}.hiw-cta{padding:12px 12px 12px 22px}.hiw-cta-text{font-size:16px}.hiw-panel{padding:16px}}
+
+/* === design v4: compact hero, toolkit chip, tips === */
+.hiw-intro-compact { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 40px; }
+.hiw-intro-compact .hiw-h1 { font-size: clamp(30px, 3.4vw, 44px); line-height: 1.1; margin: 0; flex: 1 1 420px; }
+.hiw-intro-compact .hiw-lead { font-size: 15px; max-width: 390px; margin: 4px 0 0; flex: 0 1 390px; }
+.hiw-first { position: relative; display: flex; justify-content: center; }
+.hiw-tk-chip { position: absolute; left: calc(50% + 120px); top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid rgba(242,181,68,0.45); background: rgba(242,181,68,0.08); color: var(--text, #fff); font-size: 13px; text-decoration: none; box-shadow: 0 0 24px rgba(242,181,68,0.15); }
+.hiw-tk-tag { background: #f2b544; color: #1a1406; font-weight: 600; border-radius: 999px; padding: 4px 10px; }
+@media (max-width: 760px) { .hiw-first { flex-direction: column; align-items: center; gap: 10px; } .hiw-tk-chip { position: static; transform: none; } }
+.hiw-tips { margin-top: 96px; }
+.hiw-tip-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+.hiw-tip-list li { display: flex; gap: 18px; padding: 18px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.hiw-tip-n { font-family: ui-monospace, monospace; font-size: 11px; color: #f2b544; padding-top: 6px; }
+.hiw-tip-t { font-family: var(--serif, 'Newsreader', serif); font-size: 20px; color: var(--text, #fff); }
+.hiw-tip-d { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+@media (max-width: 700px) { .hiw-tip-list { grid-template-columns: 1fr; } }
+.tk { margin-top: 96px; scroll-margin-top: 24px; }

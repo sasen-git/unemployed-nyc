@@ -1,4 +1,5 @@
 import "../howitworks.css";
+import Toolkit from "./Toolkit.jsx";
 
 const COLUMNS = [
   {
@@ -53,24 +54,37 @@ function Node({ label, text }) {
   );
 }
 
-export default function HowItWorks({ onStart }) {
+const TIPS = [
+  ["File in your first week.", "Benefits start from when you file, not when you lost your job."],
+  ["Certify during the waiting week.", "Your first week isn't paid, but skipping it can stall the claim."],
+  ["Report pay when you earn it.", "Report gross earnings for the week you worked, not the week you were paid."],
+  ["Hours matter more than dollars.", "Ten hours or less of part-time work in a week keeps your full benefit."],
+  ["Don't turn down suitable work lightly.", "Refusing a suitable job offer can cost you that week, or the whole claim."],
+  ["Withhold taxes up front.", "Benefits are taxable. Choosing 10% federal withholding avoids a surprise in April."],
+  ["Lost health insurance? You have 60 days.", "Losing job-based coverage opens a special enrollment window on NY State of Health."],
+  ["Keep certifying while you appeal.", "If you're denied and appeal, keep certifying every week so you're paid if you win."],
+];
+
+export default function HowItWorks({ onStart, answers = {} }) {
   return (
     <div className="hiw">
-      <section className="hiw-intro">
-        <div className="hiw-eyebrow">HOW IT WORKS</div>
+      <section className="hiw-intro hiw-intro-compact">
         <h1 className="hiw-h1" tabIndex={-1} data-autofocus>
-          a few answers in.
-          <br />
-          <span className="hiw-grey">a real plan out.</span>
+          a few answers in. <span className="hiw-grey">a real plan out.</span>
         </h1>
         <p className="hiw-lead">
-          Your answers shape a private profile. Tavily searches official New York sources in real
-          time, and Claude turns what it finds into steps written for your situation.
+          Tavily searches New York sources live; Claude turns the results into steps for your situation.
         </p>
       </section>
 
       <section className="hiw-flow">
-        <Node label="YOU" text="Answer 5 quick questions" />
+        <div className="hiw-first">
+          <Node label="YOU" text="Answer 5 quick questions" />
+          <a className="hiw-tk-chip" href="#toolkit"
+            onClick={(e) => { e.preventDefault(); document.getElementById("toolkit")?.scrollIntoView({ behavior: "smooth" }); }}>
+            <span className="hiw-tk-tag">Toolkit</span> 8 tools · 8 tips <span aria-hidden="true">⌄</span>
+          </a>
+        </div>
         <div className="hiw-line" />
         <Node label="CLAUDE" text="Builds your profile" />
         <div className="hiw-line" />
@@ -109,6 +123,23 @@ export default function HowItWorks({ onStart }) {
             <span>This month</span>
           </div>
         </div>
+      </section>
+
+      <Toolkit answers={answers} />
+
+      <section className="hiw-tips">
+        <div className="hiw-head">
+          <h2 className="hiw-h2">Tips most people learn too late</h2>
+          <span className="hiw-head-note">Checked against official sources</span>
+        </div>
+        <ol className="hiw-tip-list">
+          {TIPS.map(([t, d], i) => (
+            <li key={t}>
+              <span className="hiw-tip-n">{String(i + 1).padStart(2, "0")}</span>
+              <div><div className="hiw-tip-t">{t}</div><div className="hiw-tip-d">{d}</div></div>
+            </li>
+          ))}
+        </ol>
       </section>
 
       <section className="hiw-topics">
