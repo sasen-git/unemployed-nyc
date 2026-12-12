@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { buildPlan, getQuestions } from "./api.js";
+import { buildPlan, getQuestions, warmUp } from "./api.js";
 import Intro from "./components/Intro.jsx";
 import Questionnaire from "./components/Questionnaire.jsx";
 import Loading from "./components/Loading.jsx";
@@ -15,7 +15,15 @@ export default function App() {
   const [view, setView] = useState(() => (load("unyc_result", null) ? "results" : "intro"));
   const [error, setError] = useState("");
 
-  useEffect(() => { getQuestions().then(setQuestions).catch((e) => setError(e.message)); }, []);
+  const loadQuestions = () => getQuestions().then((q) => { setQuestions(q); setError(""); }).catch((e) => setError(e.message));
+  useEffect(() => { warmUp(); loadQuestions(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // If questions failed to load (e.g. API was asleep), retry when the user starts the quiz
+  useEffect(() => {
+    if (view !== "quiz" || questions.length) return;
+    loadQuestions();
+    const t = setInterval(loadQuestions, 5000);
+    return () => clearInterval(t);
+  }, [view, questions.length]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { localStorage.setItem("unyc_answers", JSON.stringify(answers)); }, [answers]);
   useEffect(() => { localStorage.setItem("unyc_result", JSON.stringify(result)); }, [result]);
 
@@ -41,7 +49,7 @@ export default function App() {
       <main>
         {view === "intro" && <Intro onStart={() => setView("quiz")} error={error} />}
         {view === "quiz" && (
-          <Questionnaire questions={questions} answers={answers} setAnswers={setAnswers} onSubmit={submit} />
+          <Questionnaire questions={questions} answers={answers} setAnswers={setAnswers} onSubmit={submit} error={error} />
         )}
         {view === "loading" && <Loading error={error} onRetry={submit} onBack={() => setView("quiz")} />}
         {view === "results" && result && <Results result={result} setResult={setResult} onRestart={restart} />}

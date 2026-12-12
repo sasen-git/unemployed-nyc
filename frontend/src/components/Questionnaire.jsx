@@ -5,7 +5,7 @@ function isAnswered(q, v) {
   return Array.isArray(v) ? v.length > 0 : v != null && String(v).trim() !== "";
 }
 
-export default function Questionnaire({ questions, answers, setAnswers, onSubmit }) {
+export default function Questionnaire({ questions, answers, setAnswers, onSubmit, error }) {
   const [step, setStep] = useState(0);
   const q = questions[step];
 
@@ -13,7 +13,12 @@ export default function Questionnaire({ questions, answers, setAnswers, onSubmit
     if (q?.type === "number" && answers[q.id] == null) setAnswers((a) => ({ ...a, [q.id]: q.default ?? 1 }));
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!q) return <section className="card center"><div className="spinner" /></section>;
+  if (!q) return (
+    <section className="card center">
+      <div className="spinner" />
+      <p className="fine">Loading questions… {error ? "The server is waking up, retrying." : ""}</p>
+    </section>
+  );
 
   const value = answers[q.id];
   const last = step === questions.length - 1;

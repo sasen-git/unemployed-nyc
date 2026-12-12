@@ -9,11 +9,12 @@ const STEPS = [
 ];
 
 export default function Loading({ error, onRetry, onBack }) {
-  const [n, setN] = useState(0);
+  const [secs, setSecs] = useState(0);
   useEffect(() => {
-    const t = setInterval(() => setN((x) => Math.min(x + 1, STEPS.length - 1)), 2500);
+    const t = setInterval(() => setSecs((x) => x + 1), 1000);
     return () => clearInterval(t);
   }, []);
+  const n = Math.min(Math.floor(secs / 6), STEPS.length - 1);
   return (
     <section className="card center">
       {!error && <div className="spinner" />}
@@ -22,6 +23,11 @@ export default function Loading({ error, onRetry, onBack }) {
         <ul className="loadsteps">
           {STEPS.map((s, i) => <li key={s} className={i < n ? "done" : ""}>{s}</li>)}
         </ul>
+      )}
+      {!error && (
+        <p className="fine">
+          {secs}s · This usually takes 30–60 seconds{secs > 45 ? " (the server may be waking up, hang tight)" : ""}.
+        </p>
       )}
       {error && (
         <div className="error">
