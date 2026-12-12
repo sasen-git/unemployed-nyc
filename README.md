@@ -1,3 +1,14 @@
+# Unemployed-NYC
+
+A one-question-at-a-time questionnaire for New Yorkers who lost (or are losing) their job. Answers drive live **Tavily** searches of NY DOL, HRA/ACCESS NYC, NY State of Health, Workforce1 and free NYC events, then **Claude** turns them into a prioritized, personalized checklist with links, plus a follow-up chatbot that can search the web again.
+
+- Code: [`app/main.py`](app/main.py) (FastAPI: `/api/plan`, `/api/chat`, `/healthz`) and [`app/static/`](app/static/) (no-build front end)
+- Run locally: `uv sync && cp .env.example .env` (add both keys), then `uv run uvicorn app.main:app --reload` and open http://localhost:8000
+- Deploy on Render: New → Blueprint → pick this repo (uses [`render.yaml`](render.yaml)), then set `ANTHROPIC_API_KEY` and `TAVILY_API_KEY`. Manual Web Service settings: build `pip install -r app/requirements.txt`, start `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
+- Optional env: `CLAUDE_MODEL` (default `claude-sonnet-5-5`; `claude-opus-5-5` for higher quality).
+
+---
+
 # Tavily Agent Starter
 
 A minimal starter repo for building AI agents with live web access via [Tavily](https://tavily.com). 

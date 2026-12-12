@@ -1,0 +1,348 @@
+"""Unemployed-NYC: questionnaire -> Tavily live research -> Claude action plan -> follow-up chat.
+
+Run locally:
+    uv run uvicorn app.main:app --reload
+Render:
+    uvicorn app.main:app --host 0.0.0.0 --port $PORT
+Env vars: ANTHROPIC_API_KEY, TAVILY_API_KEY (optional: CLAUDE_MODEL)
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import time
+from pathlib import Path
+from typing import Any
+
+import anthropic
+from anthropic import AsyncAnthropic
+from dotenv import find_dotenv, load_dotenv
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from tavily import AsyncTavilyClient
+
+load_dotenv(find_dotenv())
+
+MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5")  # or claude-opus-5-5
+STATIC = Path(__file__).parent / "static"
+
+app = FastAPI(title="Unemployed-NYC")
+app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+_claude: AsyncAnthropic | None = None
+_tavily: AsyncTavilyClient | None = None
+
+
+def claude() -> AsyncAnthropic:
+    global _claude
+    if _claude is None:
+        if not os.getenv("ANTHROPIC_API_KEY"):
+            raise HTTPException(500, "ANTHROPIC_API_KEY is not set on the server.")
+        _claude = AsyncAnthropic()
+    return _claude
+
+
+def tavily() -> AsyncTavilyClient:
+    global _tavily
+    if _tavily is None:
+        if not os.getenv("TAVILY_API_KEY"):
+            raise HTTPException(500, "TAVILY_API_KEY is not set on the server.")
+        _tavily = AsyncTavilyClient()
+    return _tavily
+
+
+# ---------------------------------------------------------------- Tavily research
+
+
+def build_queries(a: dict[str, Any]) -> list[dict[str, Any]]:
+    """Pick the live searches that matter for this person's answers."""
+    a = a.get("_codes") or a
+    borough = a.get("borough") or "New York City"
+    q: list[dict[str, Any]] = [
+        {
+            "topic": "Unemployment insurance (NY DOL)",
+            "query": "New York State unemployment insurance how to apply eligibility weekly benefit amount",
+            "include_domains": ["dol.ny.gov", "ny.gov"],
+        },
+        {
+            "topic": "SNAP / Cash Assistance (HRA ACCESS NYC)",
+            "query": "NYC SNAP food stamps apply ACCESS HRA income limits household size",
+            "include_domains": ["nyc.gov", "otda.ny.gov", "access.nyc.gov"],
+        },
+        {
+            "topic": "Jobs & training (Workforce1)",
+            "query": f"Workforce1 Career Center {borough} free job training services",
+            "include_domains": ["nyc.gov"],
+        },
+        {
+            "topic": "Free career events in NYC",
+            "query": "free job fairs career workshops hiring events New York City this month",
+            "time_range": "month",
+        },
+    ]
+    ins = a.get("insurance", "")
+    if ins in ("none", "losing_employer", "cobra_offered", ""):
+        q.append(
+            {
+                "topic": "Health coverage (Medicaid / Essential Plan / NY State of Health)",
+                "query": "NY State of Health special enrollment loss of job coverage Medicaid Essential Plan eligibility",
+                "include_domains": ["nystateofhealth.ny.gov", "health.ny.gov", "ny.gov"],
+            }
+        )
+    if ins == "cobra_offered":
+        q.append(
+            {
+                "topic": "COBRA",
+                "query": "COBRA continuation coverage election deadline 60 days New York continuation",
+                "include_domains": ["dol.gov", "dfs.ny.gov"],
+            }
+        )
+    if a.get("housing") in ("behind_rent", "worried_rent"):
+        q.append(
+            {
+                "topic": "Rent help (One Shot Deal / Homebase)",
+                "query": "NYC HRA One Shot Deal emergency rent arrears Homebase eviction prevention",
+                "include_domains": ["nyc.gov"],
+            }
+        )
+    if a.get("citizenship") in ("undocumented", "other_status"):
+        q.append(
+            {
+                "topic": "Help for immigrant New Yorkers",
+                "query": "NYC resources immigrants lost job not eligible unemployment ActionNYC food help",
+                "include_domains": ["nyc.gov"],
+            }
+        )
+    if a.get("children") == "yes":
+        q.append(
+            {
+                "topic": "Families with children",
+                "query": "NYC child care assistance WIC free school meals families job loss",
+                "include_domains": ["nyc.gov", "health.ny.gov", "ny.gov"],
+            }
+        )
+    return q
+
+
+async def research(a: dict[str, Any]) -> list[dict[str, Any]]:
+    queries = build_queries(a)
+
+    async def one(spec: dict[str, Any]) -> dict[str, Any]:
+        kwargs = {k: v for k, v in spec.items() if k != "topic"}
+        try:
+            res = await tavily().search(search_depth="advanced", max_results=4, **kwargs)
+            results = [
+                {"title": r.get("title"), "url": r.get("url"), "content": (r.get("content") or "")[:700]}
+                for r in res.get("results", [])
+            ]
+        except HTTPException:
+            raise
+        except Exception as exc:  # keep going if one search fails
+            results = [{"error": str(exc)[:200]}]
+        return {"topic": spec["topic"], "query": spec["query"], "results": results}
+
+    return await asyncio.gather(*(one(s) for s in queries))
+
+
+# ---------------------------------------------------------------- Claude plan
+
+PLAN_TOOL = {
+    "name": "submit_action_plan",
+    "description": "Return the prioritized, personalized action plan.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "summary": {"type": "string", "description": "2-3 sentence plain-English read of their situation."},
+            "estimated_benefits": {
+                "type": "string",
+                "description": "Rough, clearly-hedged note on what they may qualify for (e.g. UI weekly range).",
+            },
+            "actions": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "title": {"type": "string", "description": "Imperative, e.g. 'Apply for unemployment insurance'"},
+                        "priority": {"type": "string", "enum": ["urgent", "this_week", "soon", "optional"]},
+                        "category": {
+                            "type": "string",
+                            "enum": ["income", "food", "health", "housing", "jobs", "community", "legal", "money"],
+                        },
+                        "why": {"type": "string", "description": "Why this applies to THEM, referencing their answers."},
+                        "deadline": {"type": "string", "description": "Deadline or timing if any, else empty."},
+                        "steps": {"type": "array", "items": {"type": "string"}},
+                        "links": {
+                            "type": "array",
+                            "items": {
+                                "type": "object",
+                                "properties": {"label": {"type": "string"}, "url": {"type": "string"}},
+                                "required": ["label", "url"],
+                            },
+                        },
+                    },
+                    "required": ["title", "priority", "category", "why", "steps", "links"],
+                },
+            },
+            "watch_outs": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["summary", "actions"],
+    },
+}
+
+SYSTEM = (
+    "You are Unemployed-NYC, a caseworker-style guide for New York City residents who lost or are losing "
+    "their job. Be specific, warm, and practical. Use ONLY links that appear in the provided live research "
+    "or well-known official .gov sites (dol.ny.gov, access.nyc.gov, nystateofhealth.ny.gov, nyc.gov, "
+    "otda.ny.gov). Never invent URLs. Tailor eligibility to their immigration status honestly (e.g. UI "
+    "requires work authorization; SNAP has status rules, but mixed-status households can apply for eligible "
+    "members; emergency Medicaid and NYC Care exist regardless of status). Mention severance/other income "
+    "effects where relevant. You are not a lawyer; say 'may' where eligibility is uncertain."
+)
+
+
+def profile_text(a: dict[str, Any]) -> str:
+    return "\n".join(f"- {k}: {v}" for k, v in a.items() if v not in (None, "", []) and not k.startswith("_"))
+
+
+class PlanRequest(BaseModel):
+    answers: dict[str, Any]
+
+
+class ChatRequest(BaseModel):
+    answers: dict[str, Any]
+    plan: dict[str, Any] | None = None
+    history: list[dict[str, str]] = []
+    message: str
+
+
+def explain(exc: Exception) -> str:
+    if isinstance(exc, anthropic.AuthenticationError):
+        return "Claude rejected ANTHROPIC_API_KEY."
+    if isinstance(exc, anthropic.NotFoundError):
+        return f"Claude does not know model '{MODEL}'. Set CLAUDE_MODEL=claude-sonnet-5-5."
+    return f"{type(exc).__name__}: {str(exc)[:300]}"
+
+
+@app.get("/")
+async def index() -> FileResponse:
+    return FileResponse(STATIC / "index.html")
+
+
+@app.get("/healthz")
+async def healthz() -> dict[str, Any]:
+    return {
+        "ok": True,
+        "model": MODEL,
+        "anthropic_key": bool(os.getenv("ANTHROPIC_API_KEY")),
+        "tavily_key": bool(os.getenv("TAVILY_API_KEY")),
+    }
+
+
+@app.post("/api/plan")
+async def plan(req: PlanRequest) -> dict[str, Any]:
+    started = time.time()
+    try:
+        sources = await research(req.answers)
+        user = (
+            f"Today is {time.strftime('%Y-%m-%d')}.\n\nTHEIR ANSWERS:\n{profile_text(req.answers)}\n\n"
+            f"LIVE RESEARCH (Tavily, just fetched):\n{json.dumps(sources, ensure_ascii=False)}\n\n"
+            "Build 6-10 prioritized actions, most time-sensitive first (e.g. file UI right away, "
+            "COBRA/Marketplace windows, SNAP, health coverage, Workforce1, free events in their borough, "
+            "budgeting/creditors). Each action needs concrete steps and 1-3 links."
+        )
+        resp = await claude().messages.create(
+            model=MODEL,
+            max_tokens=6000,
+            system=SYSTEM,
+            tools=[PLAN_TOOL],
+            tool_choice={"type": "tool", "name": "submit_action_plan"},
+            messages=[{"role": "user", "content": user}],
+        )
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, explain(exc)) from exc
+
+    block = next((b for b in resp.content if b.type == "tool_use"), None)
+    if block is None:
+        raise HTTPException(502, "Claude did not return a plan.")
+    return {
+        "plan": block.input,
+        "sources": [
+            {"topic": s["topic"], "results": [r for r in s["results"] if r.get("url")]} for s in sources
+        ],
+        "meta": {"model": MODEL, "searches": len(sources), "seconds": round(time.time() - started, 1)},
+    }
+
+
+# ---------------------------------------------------------------- Follow-up chat (Claude + Tavily tool)
+
+SEARCH_TOOL = {
+    "name": "tavily_search",
+    "description": "Search the live web for current NYC/NY benefits, events, deadlines, and official pages.",
+    "input_schema": {
+        "type": "object",
+        "properties": {
+            "query": {"type": "string"},
+            "time_range": {"type": "string", "enum": ["day", "week", "month", "year"]},
+            "include_domains": {"type": "array", "items": {"type": "string"}},
+        },
+        "required": ["query"],
+    },
+}
+
+
+@app.post("/api/chat")
+async def chat(req: ChatRequest) -> dict[str, Any]:
+    system = (
+        SYSTEM
+        + f"\n\nToday is {time.strftime('%Y-%m-%d')}. The user's questionnaire answers:\n{profile_text(req.answers)}"
+        + (f"\n\nTheir current action plan:\n{json.dumps(req.plan)[:8000]}" if req.plan else "")
+        + "\n\nAnswer follow-ups concisely in Markdown. Use tavily_search for anything current "
+        "(events, dates, office hours, amounts) and cite the URLs you used."
+    )
+    messages: list[dict[str, Any]] = [
+        {"role": m["role"], "content": m["content"]}
+        for m in req.history[-12:]
+        if m.get("role") in ("user", "assistant") and m.get("content")
+    ]
+    messages.append({"role": "user", "content": req.message})
+
+    searches: list[str] = []
+    try:
+        for turn in range(5):
+            use_tools = turn < 4
+            resp = await claude().messages.create(
+                model=MODEL,
+                max_tokens=2000,
+                system=system,
+                messages=messages,
+                **({"tools": [SEARCH_TOOL]} if use_tools else {}),
+            )
+            messages.append({"role": "assistant", "content": resp.content})
+            uses = [b for b in resp.content if b.type == "tool_use"]
+            if not uses:
+                text = "\n".join(b.text for b in resp.content if b.type == "text").strip()
+                return {"reply": text, "searches": searches}
+            results = []
+            for b in uses:
+                searches.append(b.input.get("query", ""))
+                kwargs = {k: v for k, v in b.input.items() if v}
+                try:
+                    r = await tavily().search(search_depth="advanced", max_results=5, **kwargs)
+                    content = json.dumps(
+                        [{"title": x.get("title"), "url": x.get("url"), "content": x.get("content")} for x in r["results"]]
+                    )
+                except Exception as exc:
+                    content = json.dumps({"error": str(exc)[:200]})
+                results.append({"type": "tool_result", "tool_use_id": b.id, "content": content})
+            messages.append({"role": "user", "content": results})
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(502, explain(exc)) from exc
+    return {"reply": "Sorry, I couldn't finish that answer. Try asking again.", "searches": searches}

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Unemployed-NYC · Your next steps after losing a job</title>
+<link rel="stylesheet" href="/static/style.css" />
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">NYC</span> Unemployed-NYC</div>
+  <div class="tag">Free, private guide to benefits &amp; next steps</div>
+</header>
+
+<main>
+  <!-- Intro -->
+  <section id="intro" class="card center">
+    <h1>Lost your job in New York City?</h1>
+    <p class="lead">Answer a few quick questions. We'll search live NYC and New York State sources and build a
+      personalized, step-by-step checklist: unemployment, SNAP, health coverage, rent help, job programs and free events.</p>
+    <button class="btn primary big" id="start">Get my action plan →</button>
+    <p class="fine">About 2 minutes · Your answers stay in your browser and are only used to build your plan.</p>
+  </section>
+
+  <!-- Questionnaire -->
+  <section id="quiz" class="card hidden">
+    <div class="progress"><div id="bar"></div></div>
+    <div class="step-count" id="stepCount"></div>
+    <h2 id="qTitle"></h2>
+    <p class="help" id="qHelp"></p>
+    <div id="qBody"></div>
+    <div class="nav">
+      <button class="btn ghost" id="back">← Back</button>
+      <button class="btn primary" id="next">Continue →</button>
+    </div>
+  </section>
+
+  <!-- Loading -->
+  <section id="loading" class="card center hidden">
+    <div class="spinner"></div>
+    <h2>Building your plan…</h2>
+    <ul class="loadsteps" id="loadSteps">
+      <li>Searching NY Department of Labor for unemployment rules</li>
+      <li>Checking SNAP &amp; HRA ACCESS NYC requirements</li>
+      <li>Looking up health coverage options</li>
+      <li>Finding Workforce1 centers &amp; free events near you</li>
+      <li>Asking Claude to prioritize your checklist</li>
+    </ul>
+  </section>
+
+  <!-- Results -->
+  <section id="results" class="hidden">
+    <div class="card">
+      <div class="res-head">
+        <h1>Your action plan</h1>
+        <div class="res-actions">
+          <button class="btn ghost" onclick="window.print()">Print</button>
+          <button class="btn ghost" id="restart">Start over</button>
+        </div>
+      </div>
+      <p id="summary" class="lead"></p>
+      <div id="benefits" class="benefits hidden"></div>
+      <div class="filters" id="filters"></div>
+    </div>
+    <div id="actions"></div>
+    <div id="watch" class="card hidden"></div>
+    <details class="card sources"><summary>Live sources searched with Tavily</summary><div id="sources"></div></details>
+    <p class="fine center" id="meta"></p>
+  </section>
+</main>
+
+<!-- Chat -->
+<button id="chatFab" class="hidden">💬 Ask a follow-up</button>
+<aside id="chat" class="hidden">
+  <div class="chat-head"><strong>Ask Unemployed-NYC</strong><button id="chatClose" aria-label="Close">×</button></div>
+  <div id="chatLog">
+    <div class="msg bot">Hi! I know your answers and your plan. Ask me anything, like <em>"How much will unemployment pay me?"</em> or <em>"Any free career events in Brooklyn this week?"</em></div>
+  </div>
+  <form id="chatForm"><input id="chatInput" placeholder="Type your question…" autocomplete="off" /><button class="btn primary">Send</button></form>
+</aside>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
