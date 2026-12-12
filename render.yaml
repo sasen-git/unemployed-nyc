@@ -30,11 +30,9 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     envVars:
+      # Public URL of the API service (fromService "host" gives the internal name, which browsers can't reach)
       - key: VITE_API_URL
-        fromService:
-          type: web
-          name: unemployed-nyc-api
-          property: host  # bare hostname; frontend/src/api.js adds https://
+        value: https://unemployed-nyc-api.onrender.com
     routes:
       - type: rewrite
         source: /*
