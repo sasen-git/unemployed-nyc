@@ -5,7 +5,7 @@ Run locally (from repo root):
 Render (rootDir: backend):
     uvicorn main:app --host 0.0.0.0 --port $PORT
 Env vars: ANTHROPIC_API_KEY, TAVILY_API_KEY
-Optional: CLAUDE_MODEL (default claude-sonnet-5-5), ALLOWED_ORIGINS (comma-separated, default *)
+Optional: CLAUDE_MODEL (default claude-haiku-5-5), ALLOWED_ORIGINS (comma-separated, default *)
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from questions import QUESTIONS, to_readable
 
 load_dotenv(find_dotenv())
 
-MODEL = os.getenv("CLAUDE_MODEL", "claude-sonnet-5-5")  # or claude-opus-5-5
+MODEL = os.getenv("CLAUDE_MODEL", "claude-haiku-5-5")  # or claude-sonnet-5-5 / claude-opus-5-5
 PLAN_EFFORT = os.getenv("PLAN_EFFORT", "medium")  # low | medium | high: lower is faster
 CHAT_EFFORT = os.getenv("CHAT_EFFORT", "low")
 ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
@@ -68,71 +68,68 @@ def tavily() -> AsyncTavilyClient:
 
 
 def build_queries(a: dict[str, Any]) -> list[dict[str, Any]]:
-    """Pick the live searches that matter for this person's answers."""
+    """Pick the live searches that matter for this person's answers (see questions.py)."""
     borough = a.get("borough") or "New York City"
-    q: list[dict[str, Any]] = [
-        {
-            "topic": "Unemployment insurance (NY DOL)",
-            "query": "New York State unemployment insurance how to apply eligibility weekly benefit amount",
+    how, where, filed = a.get("how", ""), a.get("where", ""), a.get("filed", "")
+    q: list[dict[str, Any]] = []
+    if where.startswith("Another state"):
+        q.append({
+            "topic": "Unemployment where you worked (other state)",
+            "query": "file unemployment claim New Jersey Connecticut if you live in New York worked out of state",
+        })
+    elif where.startswith("Federal"):
+        q.append({
+            "topic": "Federal / military unemployment (UCFE / UCX)",
+            "query": "New York UCFE UCX unemployment federal employees ex-military how to file",
+            "include_domains": ["dol.ny.gov", "dol.gov"],
+        })
+    elif where.startswith("I was self-employed"):
+        q.append({
+            "topic": "Help for freelancers and self-employed",
+            "query": "NYC freelancers self-employed lost work benefits help unemployment eligibility",
+        })
+    if not q or where == "New York State":
+        topic = "Finishing your unemployment claim (NY DOL)" if "started" in filed else (
+            "Keeping your claim active (NY DOL)" if filed.startswith("Yes") else "Unemployment insurance (NY DOL)")
+        query = {
+            "Finishing your unemployment claim (NY DOL)": "NY DOL unemployment claim incomplete how to finish application help",
+            "Keeping your claim active (NY DOL)": "NY DOL certify weekly unemployment benefits claim status requirements",
+        }.get(topic, "New York State unemployment insurance how to apply eligibility weekly benefit amount")
+        q.append({"topic": topic, "query": query, "include_domains": ["dol.ny.gov", "ny.gov"]})
+    if how in ("I was fired", "I quit"):
+        q.append({
+            "topic": "Eligibility if you were fired or quit",
+            "query": f"New York unemployment eligibility {'fired misconduct' if how == 'I was fired' else 'quit voluntarily good cause'}",
             "include_domains": ["dol.ny.gov", "ny.gov"],
-        },
+        })
+    if how == "My hours were cut":
+        q.append({
+            "topic": "Partial unemployment / Shared Work",
+            "query": "New York partial unemployment benefits reduced hours Shared Work program",
+            "include_domains": ["dol.ny.gov", "ny.gov"],
+        })
+    q += [
         {
             "topic": "SNAP / Cash Assistance (HRA ACCESS NYC)",
-            "query": "NYC SNAP food stamps apply ACCESS HRA income limits household size",
+            "query": "NYC SNAP food stamps apply ACCESS HRA income limits",
             "include_domains": ["nyc.gov", "otda.ny.gov", "access.nyc.gov"],
         },
         {
-            "topic": "Jobs & training (Workforce1)",
+            "topic": "Health coverage (Medicaid / Essential Plan / NY State of Health)",
+            "query": "NY State of Health special enrollment loss of job coverage Medicaid Essential Plan COBRA",
+            "include_domains": ["nystateofhealth.ny.gov", "health.ny.gov", "ny.gov"],
+        },
+        {
+            "topic": f"Workforce1 in {borough}",
             "query": f"Workforce1 Career Center {borough} free job training services",
             "include_domains": ["nyc.gov"],
         },
         {
-            "topic": "Free career events in NYC",
-            "query": "free job fairs career workshops hiring events New York City this month",
+            "topic": f"Free career events in {borough}",
+            "query": f"free job fairs career workshops hiring events {borough} NYC this month",
             "time_range": "month",
         },
     ]
-    ins = a.get("insurance", "")
-    if ins in ("none", "losing_employer", "cobra_offered", ""):
-        q.append(
-            {
-                "topic": "Health coverage (Medicaid / Essential Plan / NY State of Health)",
-                "query": "NY State of Health special enrollment loss of job coverage Medicaid Essential Plan eligibility",
-                "include_domains": ["nystateofhealth.ny.gov", "health.ny.gov", "ny.gov"],
-            }
-        )
-    if ins == "cobra_offered":
-        q.append(
-            {
-                "topic": "COBRA",
-                "query": "COBRA continuation coverage election deadline 60 days New York continuation",
-                "include_domains": ["dol.gov", "dfs.ny.gov"],
-            }
-        )
-    if a.get("housing") in ("behind_rent", "worried_rent"):
-        q.append(
-            {
-                "topic": "Rent help (One Shot Deal / Homebase)",
-                "query": "NYC HRA One Shot Deal emergency rent arrears Homebase eviction prevention",
-                "include_domains": ["nyc.gov"],
-            }
-        )
-    if a.get("citizenship") in ("undocumented", "other_status"):
-        q.append(
-            {
-                "topic": "Help for immigrant New Yorkers",
-                "query": "NYC resources immigrants lost job not eligible unemployment ActionNYC food help",
-                "include_domains": ["nyc.gov"],
-            }
-        )
-    if a.get("children") == "yes":
-        q.append(
-            {
-                "topic": "Families with children",
-                "query": "NYC child care assistance WIC free school meals families job loss",
-                "include_domains": ["nyc.gov", "health.ny.gov", "ny.gov"],
-            }
-        )
     return q
 
 
@@ -241,7 +238,7 @@ def explain(exc: Exception) -> str:
     if isinstance(exc, anthropic.AuthenticationError):
         return "Claude rejected ANTHROPIC_API_KEY."
     if isinstance(exc, anthropic.NotFoundError):
-        return f"Claude does not know model '{MODEL}'. Set CLAUDE_MODEL=claude-sonnet-5-5."
+        return f"Claude does not know model '{MODEL}'. Set CLAUDE_MODEL=claude-haiku-5-5."
     return f"{type(exc).__name__}: {str(exc)[:300]}"
 
 
@@ -276,9 +273,9 @@ async def plan(req: PlanRequest) -> dict[str, Any]:
             f"Today is {time.strftime('%Y-%m-%d')}.\n\nTHEIR ANSWERS:\n{profile_text(req.answers) or '(none given)'}\n\n"
             + (f"WHAT THEY TYPED (answer this directly in the summary and actions):\n{req.question.strip()}\n\n" if req.question.strip() else "")
             + f"LIVE RESEARCH (Tavily, just fetched):\n{json.dumps(sources, ensure_ascii=False)}\n\n"
-            "Build 6-10 prioritized actions, most time-sensitive first (e.g. file UI right away, "
-            "COBRA/Marketplace windows, SNAP, health coverage, Workforce1, free events in their borough, "
-            "budgeting/creditors). Each action needs concrete steps and 1-3 links. If answers are missing, "
+            "Build 5-8 prioritized actions, most time-sensitive first. Unemployment Insurance comes first "
+            "unless they've filed (then: certify weekly, next steps). Then food (SNAP), health coverage, "
+            "Workforce1 and free events in their borough, money/rent. Each action needs concrete steps and 1-3 links. If answers are missing, "
             "make reasonable assumptions for an NYC resident and say what to check."
         )
         resp = await claude().messages.create(

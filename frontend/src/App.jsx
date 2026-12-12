@@ -1,60 +1,89 @@
-import { useEffect, useState } from "react";
-import { buildPlan, getQuestions, warmUp } from "./api.js";
+import { useCallback, useEffect, useReducer, useRef } from "react";
+import { QUESTIONS } from "./content/questions.js";
+import { warmUp } from "./api.js";
+import Header from "./components/Header.jsx";
 import Intro from "./components/Intro.jsx";
-import Questionnaire from "./components/Questionnaire.jsx";
-import Loading from "./components/Loading.jsx";
-import Results from "./components/Results.jsx";
-import Chat from "./components/Chat.jsx";
+import Question from "./components/Question.jsx";
+import Recap from "./components/Recap.jsx";
 
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+// Fade-out/fade-in duration between views (handoff §7). Any value 200–2000ms.
+export const TRANSITION_MS = 900;
+const reduceMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const T = reduceMotion ? 150 : TRANSITION_MS;
+
+const initial = { view: "intro", step: 0, answers: {}, question: "", out: false };
+
+function reducer(state, a) {
+  switch (a.type) {
+    case "out": return { ...state, out: true };
+    case "in": return { ...state, out: false };
+    case "answer": return { ...state, answers: { ...state.answers, [a.id]: a.value } };
+    case "goto": return { ...state, ...a.patch };
+    case "reset": return { ...initial, out: state.out };
+    default: return state;
+  }
+}
 
 export default function App() {
-  const [questions, setQuestions] = useState([]);
-  const [answers, setAnswers] = useState(() => load("unyc_answers", {}));
-  const [result, setResult] = useState(() => load("unyc_result", null));
-  const [view, setView] = useState(() => (load("unyc_result", null) ? "results" : "intro"));
-  const [error, setError] = useState("");
+  const [s, dispatch] = useReducer(reducer, initial);
+  const busy = useRef(false);
+  const pending = useRef(false);
+  const live = useRef(null);
 
-  const loadQuestions = () => getQuestions().then((q) => { setQuestions(q); setError(""); }).catch((e) => setError(e.message));
-  useEffect(() => { warmUp(); loadQuestions(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // If questions failed to load (e.g. API was asleep), retry when the user starts the quiz
-  useEffect(() => {
-    if (view !== "quiz" || questions.length) return;
-    loadQuestions();
-    const t = setInterval(loadQuestions, 5000);
-    return () => clearInterval(t);
-  }, [view, questions.length]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { localStorage.setItem("unyc_answers", JSON.stringify(answers)); }, [answers]);
-  useEffect(() => { localStorage.setItem("unyc_result", JSON.stringify(result)); }, [result]);
+  useEffect(() => { warmUp(); document.documentElement.style.setProperty("--t", `${T}ms`); }, []);
 
-  async function submit() {
-    setView("loading"); setError("");
-    try {
-      const data = await buildPlan(answers);
-      setResult({ ...data, done: [] });
-      setView("results");
-    } catch (e) { setError(e.message); }
+  // Fade out, swap view, fade back in. Clicks during a transition are ignored.
+  const go = useCallback((patch, announce) => {
+    if (busy.current) return;
+    busy.current = true;
+    dispatch({ type: "out" });
+    setTimeout(() => {
+      dispatch(patch === "reset" ? { type: "reset" } : { type: "goto", patch });
+      if (live.current && announce) live.current.textContent = announce;
+      setTimeout(() => {
+        dispatch({ type: "in" });
+        busy.current = false;
+        document.querySelector("[data-autofocus]")?.focus();
+      }, 80);
+    }, T);
+  }, []);
+
+  const restart = () => go("reset", "Back to start");
+  const startQuiz = () => go({ view: "quiz", step: 0, answers: {}, question: "" }, `Question 1 of ${QUESTIONS.length}`);
+  const askTyped = (text) => go({ view: "recap", answers: {}, question: text }, "Searching");
+
+  function pick(value) {
+    if (busy.current || pending.current) return;
+    pending.current = true;
+    const q = QUESTIONS[s.step];
+    dispatch({ type: "answer", id: q.id, value });
+    setTimeout(() => {
+      pending.current = false;
+      if (s.step < QUESTIONS.length - 1) go({ step: s.step + 1 }, `Question ${s.step + 2} of ${QUESTIONS.length}`);
+      else go({ view: "recap" }, "Thanks. Here's what we heard.");
+    }, 350);
   }
 
-  function restart() {
-    setAnswers({}); setResult(null); setError(""); setView("intro");
+  function back() {
+    if (s.step === 0) go({ view: "intro" }, "Back to start");
+    else go({ step: s.step - 1 }, `Question ${s.step} of ${QUESTIONS.length}`);
   }
 
   return (
-    <>
-      <header className="top">
-        <div className="brand"><span className="logo">NYC</span> Unemployed-NYC</div>
-        <div className="tag">Free, private guide to benefits &amp; next steps</div>
-      </header>
-      <main>
-        {view === "intro" && <Intro onStart={() => setView("quiz")} error={error} />}
-        {view === "quiz" && (
-          <Questionnaire questions={questions} answers={answers} setAnswers={setAnswers} onSubmit={submit} error={error} />
-        )}
-        {view === "loading" && <Loading error={error} onRetry={submit} onBack={() => setView("quiz")} />}
-        {view === "results" && result && <Results result={result} setResult={setResult} onRestart={restart} />}
-      </main>
-      {view === "results" && result && <Chat answers={answers} plan={result.plan} />}
-    </>
+    <div className="shell">
+      <div className="banner">An independent guide for New Yorkers who've lost work</div>
+      <div className="panel">
+        <Header onRestart={restart} />
+        <main className={`content ${s.view === "intro" ? "intro" : ""} ${s.out ? "out" : ""}`}>
+          {s.view === "intro" && <Intro onYes={startQuiz} onAsk={askTyped} />}
+          {s.view === "quiz" && (
+            <Question q={QUESTIONS[s.step]} n={s.step + 1} total={QUESTIONS.length}
+              value={s.answers[QUESTIONS[s.step].id]} onPick={pick} onBack={back} />
+          )}
+          {s.view === "recap" && <Recap answers={s.answers} question={s.question} onRestart={restart} />}
+        </main>
+      </div>
+      <div className="sr-only" aria-live="polite" ref={live} />
+    </div>
   );
 }

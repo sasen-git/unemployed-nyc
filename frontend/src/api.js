@@ -20,6 +20,6 @@ async function call(path, body, timeoutMs = 150000) {
 }
 
 export const getQuestions = () => call("/api/questions").then((d) => d.questions);
-export const buildPlan = (answers) => call("/api/plan", { answers });
+export const buildPlan = (answers, question = "") => call("/api/plan", { answers, question });
 export const sendChat = (payload) => call("/api/chat", payload);
 export const warmUp = () => fetch(base + "/healthz").catch(() => {}); // wake Render free instance early

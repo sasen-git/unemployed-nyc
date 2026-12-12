@@ -34,7 +34,7 @@ New → Blueprint → pick this repo. [`render.yaml`](render.yaml) creates two s
 - `unemployed-nyc-api` (Python web service, `rootDir: backend`). Enter `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` when prompted.
 - `unemployed-nyc-web` (static site, `rootDir: frontend`). `VITE_API_URL` points at the API service URL (change it in `render.yaml` if you rename the API).
 
-Optional env on the API: `CLAUDE_MODEL` (default `claude-sonnet-5-5`), `ALLOWED_ORIGINS` (comma-separated, default `*`).
+Optional env on the API: `CLAUDE_MODEL` (default `claude-haiku-5-5`), `ALLOWED_ORIGINS` (comma-separated, default `*`).
 
 ---
 

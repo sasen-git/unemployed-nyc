@@ -2,19 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { marked } from "marked";
 import { sendChat } from "../api.js";
 
-const GREETING = 'Hi! I know your answers and your plan. Ask me anything, like "How much will unemployment pay me?" or "Any free career events in Brooklyn this week?"';
-
-export default function Chat({ answers, plan }) {
-  const [open, setOpen] = useState(false);
-  const [msgs, setMsgs] = useState([]); // {role, content, searches?, error?}
+export default function Chat({ answers, question, plan }) {
+  const [msgs, setMsgs] = useState([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
-  const logRef = useRef(null);
+  const ref = useRef(null);
 
   useEffect(() => {
-    logRef.current?.scrollTo(0, 1e9);
-    logRef.current?.querySelectorAll("a").forEach((a) => { a.target = "_blank"; a.rel = "noopener noreferrer"; });
-  }, [msgs, busy]);
+    ref.current?.querySelectorAll("a").forEach((a) => { a.target = "_blank"; a.rel = "noopener noreferrer"; });
+  }, [msgs]);
 
   async function send(e) {
     e.preventDefault();
@@ -25,34 +21,34 @@ export default function Chat({ answers, plan }) {
     setMsgs((m) => [...m, { role: "user", content: message }]);
     setBusy(true);
     try {
-      const data = await sendChat({ answers, plan, history, message });
+      const ctx = question ? { ...answers, typed_question: question } : answers;
+      const data = await sendChat({ answers: ctx, plan, history, message });
       setMsgs((m) => [...m, { role: "assistant", content: data.reply, searches: data.searches }]);
     } catch (err) {
       setMsgs((m) => [...m, { role: "assistant", content: `Sorry: ${err.message}`, error: true }]);
     } finally { setBusy(false); }
   }
 
-  if (!open) return <button id="chatFab" onClick={() => setOpen(true)}>💬 Ask a follow-up</button>;
-
   return (
-    <aside id="chat">
-      <div className="chat-head"><strong>Ask Unemployed-NYC</strong><button onClick={() => setOpen(false)} aria-label="Close">×</button></div>
-      <div id="chatLog" ref={logRef}>
-        <div className="msg bot">{GREETING}</div>
+    <section className="chat" aria-labelledby="chat-title">
+      <h3 id="chat-title">Ask a follow-up</h3>
+      <p className="hint">Claude knows your answers and searches live with Tavily. Try “Any free job fairs near me this week?”</p>
+      <div className="msgs" ref={ref} aria-live="polite">
         {msgs.map((m, i) => m.role === "user"
           ? <div key={i} className="msg user">{m.content}</div>
           : (
             <div key={i} className="msg bot">
               <div dangerouslySetInnerHTML={{ __html: marked.parse(m.content || "") }} />
-              {m.searches?.length > 0 && <div className="searched">🔎 Searched: {m.searches.join(" · ")}</div>}
+              {m.searches?.length > 0 && <div className="searched">Searched: {m.searches.join(" · ")}</div>}
             </div>
           ))}
-        {busy && <div className="msg bot"><em>Searching live sources…</em></div>}
+        {busy && <div className="msg bot">Searching live sources…</div>}
       </div>
-      <form id="chatForm" onSubmit={send}>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your question…" autoFocus />
-        <button className="btn primary" disabled={busy}>Send</button>
+      <form className="ask" style={{ margin: 0 }} onSubmit={send}>
+        <label htmlFor="chat-in" className="sr-only">Your question</label>
+        <input id="chat-in" value={text} onChange={(e) => setText(e.target.value)} placeholder="Type your question…" />
+        <button className="btn-primary" disabled={busy || !text.trim()}>Send</button>
       </form>
-    </aside>
+    </section>
   );
 }

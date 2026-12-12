@@ -18,7 +18,7 @@ services:
       - key: TAVILY_API_KEY
         sync: false
       - key: CLAUDE_MODEL
-        value: claude-sonnet-5-5
+        value: claude-haiku-5-5
       - key: ALLOWED_ORIGINS
         value: "*"
 
