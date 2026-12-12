@@ -24,6 +24,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from tavily import AsyncTavilyClient
 
+from facts import FACTS
 from questions import QUESTIONS, to_readable
 
 load_dotenv(find_dotenv())
@@ -206,7 +207,9 @@ SYSTEM = (
     "otda.ny.gov). Never invent URLs. Tailor eligibility to their immigration status honestly (e.g. UI "
     "requires work authorization; SNAP has status rules, but mixed-status households can apply for eligible "
     "members; emergency Medicaid and NYC Care exist regardless of status). Mention severance/other income "
-    "effects where relevant. You are not a lawyer; say 'may' where eligibility is uncertain."
+    "effects where relevant. You are not a lawyer; say 'may' where eligibility is uncertain. "
+    "For follow-up questions, prefer official .gov sources and cite them."
+    + "\n\n" + FACTS
 )
 
 
