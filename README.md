@@ -40,16 +40,18 @@ flowchart TD
     A["<b>You</b><br/>5 one-tap questions<br/><i>how it ended · when · where · filed yet · borough</i>"]
     B["<b>Claude</b><br/>picks 2–4 follow-ups<br/>that would change your plan"]
     C["<b>Tavily</b><br/>live searches of official NY sources"]
+    C1["<b>Money & benefits</b><br/>unemployment · SNAP · taxes"]
+    C2["<b>Health & housing</b><br/>coverage · doctors · rent · utilities"]
+    C3["<b>Work & rights</b><br/>jobs · training · legal help · appeals"]
     D["<b>Claude</b><br/>cross-checks, ranks,<br/>rewrites in plain language"]
     E["<b>Your plan</b><br/>Today · This week · This month<br/>with links and deadlines"]
     F["<b>Ask anything</b><br/>chat searches again:<br/>doctors, grocers, pantries near you"]
     G["<b>Toolkit</b><br/>dialer · form builder · estimator<br/>reminders · appeal draft"]
-    A --> B --> C --> D --> E
-    E --> F
-    E --> G
-    C -.- C1["Money & benefits"]
-    C -.- C2["Health & housing"]
-    C -.- C3["Work & rights"]
+    A --> B --> C
+    C --> C1 & C2 & C3
+    C1 & C2 & C3 --> D
+    D --> E
+    E --> F & G
 ```
 
 **Adaptive questions.** Everyone gets the same five taps. Claude then reads those answers and asks only the follow-ups that would change the outcome for that person, such as work authorization, severance, current health insurance, household income or dependents. Nobody fills in a long form to learn that most of it didn't apply to them.
@@ -110,14 +112,12 @@ Knowing you qualify is half the job. The other half is using it and keeping it.
 
 </details>
 
-## Who did what
+## My contribution
 
 **Sasen Efrem**
 - Developed and pitched the concept and strategy
 - Designed the structural workflow and the product design
 - Built the front end
-
-Built with teammates at the Build Day, including Tyler Welsh, in the shared team repo [`tylerwelsh/tavily-hackathon-starter`](https://github.com/tylerwelsh/tavily-hackathon-starter). That repo is a fork of Tavily's [hackathon starter](https://github.com/lakshyaag-tavily/tavily-hackathon-starter), and this one carries its full commit history. Code was written with Claude Code.
 
 ## In this repo
 
